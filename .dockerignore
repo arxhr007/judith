@@ -1,0 +1,14 @@
+.git
+.github
+models
+fresh_raw
+results
+docs
+eval
+tests
+examples
+assets
+**/__pycache__
+*.jsonl
+*.pt
+*.safetensors

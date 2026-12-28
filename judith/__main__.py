@@ -4,7 +4,9 @@
     python -m judith MODEL_DIR --questions questions.json --states states.jsonl     (one state per line)
 
 --state / each line of --states may be JSON (an object or list) or plain text. Options: --device cuda|cpu,
---fast (read each state once instead of twice), --cpu-bf16.
+--fast (read each state once instead of twice), --cpu-bf16, --min-confidence X (mark answers below X as abstain),
+--long (read a long --state in overlapping windows instead of cutting it).
+Serve over HTTP with: judith-serve MODEL [--port 8000].
 """
 import argparse
 import json
@@ -31,14 +33,18 @@ def main(argv=None):
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--cpu-bf16", action="store_true")
+    ap.add_argument("--min-confidence", type=float, default=None)
+    ap.add_argument("--long", action="store_true", help="windows over a long --state (not with --states)")
     a = ap.parse_args(argv)
     questions = json.load(open(a.questions, encoding="utf8"))
     model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16)
     if a.state is not None:
-        print(json.dumps(model.predict(_state(a.state), questions, fast=a.fast), ensure_ascii=False, indent=1))
+        fn = model.predict_long if a.long else model.predict
+        out = fn(_state(a.state), questions, fast=a.fast, min_confidence=a.min_confidence)
+        print(json.dumps(out, ensure_ascii=False, indent=1))
         return
     states = [_state(line.rstrip("\n")) for line in open(a.states, encoding="utf8") if line.strip()]
-    for out in model.predict_batch(states, questions, fast=a.fast):
+    for out in model.predict_batch(states, questions, fast=a.fast, min_confidence=a.min_confidence):
         sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
 
 

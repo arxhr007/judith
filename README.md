@@ -55,6 +55,9 @@ Three question types, all asked about the same state in the same call:
 | `noul` (yes/no) | `{"type": "noul", "instructions": "...", "criteria": {"false": "...", "true": "..."}}` (criteria optional) | `noul` (P(true)), `answer`, `confidence` |
 | `score` | `{"type": "score", "instructions": "...", "criteria": ["level 0", "level 1", ...]}` | `score` (expected level), `level`, `legend`, `probabilities`, `confidence` |
 
+Also: `predict_batch` for many inputs, `predict_long` for long documents (overlapping windows), `min_confidence`
+to flag answers to escalate, and an HTTP server (`judith-serve`, Dockerfile included).
+
 The format is the one used by [Laya](https://github.com/NandhaKishorM/laya)'s `system_one`, and `system_one` exists
 as an alias of `predict`, so code written for Laya can switch with little or no change. Details, batching, long
 inputs and the command line: [docs/questions.md](docs/questions.md).
@@ -127,7 +130,8 @@ same answers on all 420 cases we checked. Laya's `compile=True` path (needs Trit
 ## Limitations
 
 - **English only** so far. Laya has a multilingual checkpoint; Judith does not.
-- Inputs longer than the window (2,048 tokens including the questions) are cut; `usage["truncated"]` says so.
+- `predict` cuts inputs longer than the window (2,048 tokens including the questions) and says so in
+  `usage["truncated"]`; `predict_long` reads long documents in overlapping windows instead.
 - Score questions are the weakest type (45% exact on 1-to-5 star ratings).
 - Results come from one training run; single test sets vary by up to 8 points between training seeds.
 

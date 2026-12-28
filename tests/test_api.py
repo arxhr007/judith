@@ -64,5 +64,50 @@ def test_truncation_reported(model):
     assert out["usage"]["truncated"] is True and out["usage"]["state_tokens_dropped"] > 0
 
 
+def test_min_confidence_marks_abstain(model):
+    out = model.predict("Lunch next week?", Q, min_confidence=0.999)
+    assert all("abstain" in a for a in out["answers"].values())
+    assert any(a["abstain"] for a in out["answers"].values())
+    assert "abstain" not in model.predict("Lunch next week?", Q)["answers"]["spam"]
+
+
+def test_predict_long_finds_a_passage_past_the_window(model):
+    filler = " ".join(["The quarterly logistics report lists shipping volumes and warehouse capacity."] * 400)
+    needle = " URGENT: your account is suspended. Verify your password at http://secure-login.example now. "
+    q = {"phish": {"type": "noul", "instructions": "Does this text contain a phishing or scam attempt?"}}
+    doc = filler + needle + filler[:2000]
+    cut = model.predict(doc, q)
+    assert cut["usage"]["truncated"] is True
+    long = model.predict_long(doc, q)
+    a = long["answers"]["phish"]
+    assert a["answer"] is True and a["window"]["count"] == long["usage"]["windows"] > 1
+    assert model.predict_long(filler, q)["answers"]["phish"]["answer"] is False
+
+
+def test_server_roundtrip(model):
+    import json
+    import threading
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    from judith.serve import make_handler
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(model, "test"))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        assert json.load(urllib.request.urlopen(url + "/health"))["status"] == "ok"
+        body = json.dumps({"state": "Win a free phone, click now!", "questions": {"spam": Q["spam"]}}).encode()
+        out = json.load(urllib.request.urlopen(urllib.request.Request(url + "/predict", data=body)))
+        assert out["answers"]["spam"]["answer"] is True
+        bad = urllib.request.Request(url + "/predict", data=b'{"state": "x"}')
+        try:
+            urllib.request.urlopen(bad)
+            raise AssertionError("expected HTTP 400")
+        except urllib.error.HTTPError as e:
+            assert e.code == 400
+    finally:
+        srv.shutdown()
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

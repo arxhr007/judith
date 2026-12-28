@@ -176,15 +176,16 @@ class Judith:
             out.append(per)
         return out
 
-    def _raw(self, rows, state_texts, batch_size, two_orders=True):
-        """Logits per state per question, averaged over the given and the reversed order (or the given order only)."""
+    def _raw(self, rows, states, batch_size, two_orders=True):
+        """Logits per state per question, averaged over the given and the reversed order (or the given order only).
+        states: texts, or lists of token ids (used by predict_long)."""
         n = len(rows)
         given = (list(range(n)), [list(range(len(r["options"]))) for r in rows])
         rev = (given[0][::-1], [o[::-1] for o in given[1]])
         types = [TYPE[r["type"]] for r in rows]
         res, dropped = [], []
-        for i in range(0, len(state_texts), batch_size):
-            part = [self._toks(t) for t in state_texts[i:i + batch_size]]
+        for i in range(0, len(states), batch_size):
+            part = [t if isinstance(t, list) else self._toks(t) for t in states[i:i + batch_size]]
             acc = None
             for q_order, o_orders in ((given, rev) if two_orders else (given,)):
                 built = [self._build(rows, s, q_order, o_orders) for s in part]
@@ -195,58 +196,134 @@ class Judith:
             dropped += [b[3] for b in built]
         return res, dropped
 
-    # ------------------------------------------------------------------ public API
-    def predict_batch(self, states: List[Union[str, dict, list]], questions: Dict[str, Dict[str, Any]],
-                      batch_size: int = 4, calibrate: bool = True, fast: bool = False) -> List[Dict[str, Any]]:
-        """Answer the same questions for many states. Returns one result per state, in Laya's layout.
-        fast=True reads each state once (given order) instead of twice (given and reversed, averaged): about half
-        the time; answers change on well under 1% of questions (measured on validation: 0.3%)."""
-        if not questions:
-            return [{"model": "judith", "answers": {}, "usage": {"input_tokens": 0}} for _ in states]
-        qids = list(questions)
-        rows, keys = [], []
+    @staticmethod
+    def _prepare(questions):
+        qids, rows, keys = list(questions), [], []
         for qid in qids:
             q = questions[qid]
             k, opts = _options(q)
             rows.append({"type": q["type"], "ins": q.get("instructions", ""), "options": opts})
             keys.append(k)
+        return qids, rows, keys
+
+    def _null_logits(self, rows, calibrate):
+        if not calibrate or not any(self.alpha.get(r["type"], 0) for r in rows):
+            return None
+        sig = json.dumps([rows], sort_keys=True)
+        if sig not in self._null:
+            self._null[sig] = self._raw(rows, [self.cfg.get("null_state", "N/A")], 1)[0][0]  # both orders, cached
+        return self._null[sig]
+
+    def _probs(self, zs, rows, null, calibrate):
+        out = []
+        for j, r in enumerate(rows):
+            z = np.asarray(zs[j], float)
+            if null is not None:
+                z = z - self.alpha.get(r["type"], 0.0) * _lsm(np.asarray(null[j], float))
+            out.append(_softmax(z, self.temps[r["type"]] if calibrate else 1.0))
+        return out
+
+    @staticmethod
+    def _answer(r, k, q, p, min_confidence):
+        best = int(np.argmax(p))
+        a = {"type": r["type"], "confidence": round(float(p[best]), 4)}
+        if r["type"] == "noul":
+            a.update(noul=round(float(p[1]), 4), answer=bool(best == 1))
+        elif r["type"] == "choice":
+            a.update(choice=k[best], probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
+        else:
+            a.update(score=round(float(np.dot(np.arange(len(p)), p)), 4), level=best,
+                     legend={str(i): c for i, c in enumerate(q["criteria"])},
+                     probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
+        if min_confidence is not None:
+            a["abstain"] = bool(p[best] < min_confidence)
+        return a
+
+    # ------------------------------------------------------------------ public API
+    def predict_batch(self, states: List[Union[str, dict, list]], questions: Dict[str, Dict[str, Any]],
+                      batch_size: int = 4, calibrate: bool = True, fast: bool = False,
+                      min_confidence: float = None) -> List[Dict[str, Any]]:
+        """Answer the same questions for many states. Returns one result per state, in Laya's layout.
+
+        fast=True reads each state once (given order) instead of twice (given and reversed, averaged): about half
+        the time; answers change on well under 1% of questions (measured on validation: 0.3%).
+        min_confidence: answers below it get "abstain": True, so the caller can hand them to a person or a larger
+        model (the answer itself is still given)."""
+        if not questions:
+            return [{"model": "judith", "answers": {}, "usage": {"input_tokens": 0}} for _ in states]
+        qids, rows, keys = self._prepare(questions)
         texts = [s if isinstance(s, str) else json.dumps(s, ensure_ascii=False) for s in states]
         logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast)
-        null = None
-        if calibrate and any(self.alpha.get(r["type"], 0) for r in rows):
-            sig = json.dumps([rows], sort_keys=True)
-            if sig not in self._null:
-                self._null[sig] = self._raw(rows, [self.cfg.get("null_state", "N/A")], 1)[0][0]  # both orders, cached
-            null = self._null[sig]
+        null = self._null_logits(rows, calibrate)
         out = []
         for zs, drop, text in zip(logits, dropped, texts):
-            answers = {}
-            for j, (qid, r, k) in enumerate(zip(qids, rows, keys)):
-                z = np.asarray(zs[j], float)
-                if null is not None:
-                    z = z - self.alpha.get(r["type"], 0.0) * _lsm(np.asarray(null[j], float))
-                p = _softmax(z, self.temps[r["type"]] if calibrate else 1.0)
-                best = int(np.argmax(p))
-                a = {"type": r["type"], "confidence": round(float(p[best]), 4)}
-                if r["type"] == "noul":
-                    a.update(noul=round(float(p[1]), 4), answer=bool(best == 1))
-                elif r["type"] == "choice":
-                    a.update(choice=k[best], probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
-                else:
-                    a.update(score=round(float(np.dot(np.arange(len(p)), p)), 4), level=best,
-                             legend={str(i): c for i, c in enumerate(questions[qid]["criteria"])},
-                             probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
-                answers[qid] = a
-            n_state = len(self._toks(text))
+            ps = self._probs(zs, rows, null, calibrate)
+            answers = {qid: self._answer(r, k, questions[qid], p, min_confidence)
+                       for qid, r, k, p in zip(qids, rows, keys, ps)}
             out.append({"model": "judith", "answers": answers,
-                        "usage": {"state_tokens": n_state, "state_tokens_dropped": drop, "truncated": drop > 0}})
+                        "usage": {"state_tokens": len(self._toks(text)), "state_tokens_dropped": drop,
+                                  "truncated": drop > 0}})
         return out
 
     def predict(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
-                calibrate: bool = True, fast: bool = False) -> Dict[str, Any]:
+                calibrate: bool = True, fast: bool = False, min_confidence: float = None) -> Dict[str, Any]:
         """Answer typed questions about one state: every question in one encoder pass, run in the given and the
         reversed order and averaged (fast=True: given order only)."""
-        return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast)[0]
+        return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast,
+                                  min_confidence=min_confidence)[0]
+
+    def predict_long(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
+                     window: int = None, stride: int = None, aggregate: str = "auto", batch_size: int = 4,
+                     calibrate: bool = True, fast: bool = False, min_confidence: float = None) -> Dict[str, Any]:
+        """Answer questions about a state longer than the window: read it in overlapping windows (shared batches)
+        and combine the answers per question.
+
+        aggregate="auto": yes/no takes the window most sure it is true (the statement holds if any part supports
+        it); choice and score take the single most confident window, so one decisive passage is not outvoted by
+        the many neutral ones. aggregate="mean" averages the windows' probabilities instead.
+        window (tokens of state per window) defaults to 512 (or less if the questions leave less room): the model
+        was trained on texts of a few hundred tokens, and one decisive sentence is diluted in a very long window
+        (a phishing sentence hidden in a 5,000-token report: P(true) 0.92 with 512-token windows, 0.79 with 2,000;
+        0.12 for the report without it). stride defaults to 3/4 of the window.
+        Each answer carries "window": the deciding window's index and token range, and the window count. The
+        deciding window's confidence is not calibrated for the whole document."""
+        if aggregate not in ("auto", "mean"):
+            raise ValueError('aggregate must be "auto" or "mean"')
+        if not questions:
+            return {"model": "judith", "answers": {}, "usage": {"input_tokens": 0}}
+        qids, rows, keys = self._prepare(questions)
+        text = state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)
+        ids = self.tok(text, add_special_tokens=False)["input_ids"]
+        n0 = len(rows)
+        head = len(self._build(rows, [], list(range(n0)), [list(range(len(r["options"]))) for r in rows])[0])
+        room = self.max_len - head - 1
+        window = min(window or 512, room)
+        stride = stride or max(1, window * 3 // 4)
+        starts = list(range(0, max(1, len(ids) - window + 1), stride))
+        if starts[-1] + window < len(ids):
+            starts.append(len(ids) - window)
+        spans = [(s, min(len(ids), s + window)) for s in starts]
+        logits, _ = self._raw(rows, [ids[a:b] for a, b in spans], batch_size, two_orders=not fast)
+        null = self._null_logits(rows, calibrate)
+        per = [self._probs(zs, rows, null, calibrate) for zs in logits]   # [window][question] -> probs
+        answers = {}
+        for j, (qid, r, k) in enumerate(zip(qids, rows, keys)):
+            ps = np.array([w[j] for w in per])
+            if aggregate == "mean":
+                p, win = ps.mean(0), int(np.argmax(ps.max(1)))
+            elif r["type"] == "noul":
+                win = int(np.argmax(ps[:, 1]))
+                p = ps[win]
+            else:
+                win = int(np.argmax(ps.max(1)))
+                p = ps[win]
+            a = self._answer(r, k, questions[qid], p, min_confidence)
+            a["window"] = {"index": win, "token_start": spans[win][0], "token_end": spans[win][1],
+                           "count": len(spans)}
+            answers[qid] = a
+        return {"model": "judith", "answers": answers,
+                "usage": {"state_tokens": len(ids), "windows": len(spans), "window_tokens": window,
+                          "truncated": False}}
 
     system_one = predict  # Laya's name for the same call
 

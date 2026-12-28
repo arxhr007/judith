@@ -31,6 +31,7 @@ Repository = "https://github.com/arxhr007/judith"
 
 [project.scripts]
 judith = "judith.__main__:main"
+judith-serve = "judith.serve:main"
 
 [tool.setuptools]
 packages = ["judith"]
