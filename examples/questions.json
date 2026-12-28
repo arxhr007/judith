@@ -1,0 +1,7 @@
+{
+ "spam": {"type": "noul", "instructions": "Is this email spam?"},
+ "team": {"type": "choice", "instructions": "Which team should read it?",
+          "criteria": {"billing": "invoices and payments", "tech support": "bugs and outages", "sales": "pricing and buying"}},
+ "urgency": {"type": "score", "instructions": "How urgent is it?",
+             "criteria": ["not urgent", "somewhat urgent", "very urgent"]}
+}

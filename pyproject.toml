@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "judith"
+version = "0.1.0"
+description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one pass"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "arxhr007" }]
+keywords = ["classification", "decision", "routing", "triage", "zero-shot", "modernbert", "calibration"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Intended Audience :: Developers",
+]
+dependencies = [
+  "torch>=2.4",
+  "transformers>=5.0",
+  "safetensors>=0.4",
+  "huggingface_hub>=0.24",
+  "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Repository = "https://github.com/arxhr007/judith"
+
+[project.scripts]
+judith = "judith.__main__:main"
+
+[tool.setuptools]
+packages = ["judith"]
+
+[tool.ruff]
+line-length = 125
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]

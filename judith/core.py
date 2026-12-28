@@ -1,0 +1,262 @@
+"""Judith inference: typed decisions (choice, yes/no, score) over a text or JSON state in one encoder pass.
+
+Questions use the same format as Laya's `system_one`, so code written for Laya can switch with no rewrite:
+    choice: {"type": "choice", "instructions": "...", "criteria": {"optA": "description or ''", ...}}
+    noul:   {"type": "noul",   "instructions": "...", "criteria": {"false": "...", "true": "..."}}  (criteria optional)
+    score:  {"type": "score",  "instructions": "...", "criteria": ["level 0", "level 1", ...]}
+"""
+import json
+import os
+from typing import Any, Dict, List, Union
+
+import numpy as np
+import torch
+import torch.nn as nn
+from transformers import AutoConfig, AutoModel, AutoTokenizer
+
+TYPE = {"choice": 0, "noul": 1, "score": 2}
+FORMAT_VERSION = 1
+
+
+class _Packed(nn.Module):
+    def __init__(self, enc_config):
+        super().__init__()
+        self.enc = AutoModel.from_config(enc_config, dtype=torch.float32)
+        d = enc_config.hidden_size
+        self.type_emb = nn.Embedding(3, d)
+        self.scorer = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.GELU(), nn.Linear(d, 1))
+
+
+def _lsm(z):
+    return z - np.log(np.exp(z - z.max()).sum()) - z.max()
+
+
+def _softmax(z, t):
+    z = np.asarray(z, float) / t
+    e = np.exp(z - z.max())
+    return e / e.sum()
+
+
+def _options(q):
+    crit, kind = q.get("criteria"), q["type"]
+    if kind == "choice":
+        if not crit:
+            raise ValueError("a choice question needs criteria: {option: description}")
+        keys = list(crit)
+        return keys, [f"{k}: {v}" if v else k for k, v in crit.items()]
+    if kind == "noul":
+        keys = ["false", "true"]
+        return keys, ([f"false: {crit['false']}", f"true: {crit['true']}"] if crit else ["false", "true"])
+    if kind == "score":
+        if not crit or not isinstance(crit, (list, tuple)):
+            raise ValueError("a score question needs criteria: a list of level descriptions")
+        return [str(i) for i in range(len(crit))], [f"level {i} of {len(crit) - 1}: {c}" for i, c in enumerate(crit)]
+    raise ValueError(f"unknown question type {kind!r}; use choice, noul or score")
+
+
+class Judith:
+    """A loaded Judith model. Create it with `judith.load(path_or_model_id)`."""
+
+    def __init__(self, path: str, device: str = None, quantize: bool = False, cpu_bf16: bool = False):
+        cfg = json.load(open(os.path.join(path, "judith.json"), encoding="utf8"))
+        if cfg.get("format_version") != FORMAT_VERSION:
+            raise ValueError(f"model folder has format {cfg.get('format_version')}, this package reads {FORMAT_VERSION}")
+        self.cfg = cfg
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.tok = AutoTokenizer.from_pretrained(os.path.join(path, "tokenizer"))
+        enc_cfg = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
+        model = _Packed(enc_cfg)
+        from safetensors.torch import load_file
+        state = load_file(os.path.join(path, "model.safetensors"))
+        model.load_state_dict({k: v.float() for k, v in state.items()})
+        model.eval()
+        if quantize:
+            raise ValueError("int8 quantization is not offered: in our check it changed 17% of answers")
+        self.model = model.to(self.device)
+        self.max_len = cfg["max_len"]
+        self.temps, self.alpha = cfg["temperatures"], cfg["calibration_strength"]
+        self._cache, self._null = {}, {}
+        self.cpu_bf16 = cpu_bf16  # bfloat16 on CPU: faster only on CPUs with native bfloat16 support
+        win = getattr(enc_cfg, "sliding_window", None) or enc_cfg.local_attention // 2
+        self._window = win
+
+    # ------------------------------------------------------------------ input layout
+    def _toks(self, text):
+        if text not in self._cache:
+            if len(self._cache) > 50_000:
+                self._cache.clear()
+            self._cache[text] = self.tok(text, add_special_tokens=False)["input_ids"]
+        return self._cache[text]
+
+    def _build(self, rows, state_ids, q_order, opt_orders):
+        """Same layout as training (packed_train.py --qparallel): question blocks share positions, options of a
+        question share positions, the state follows the longest block."""
+        tok = self.tok
+        ids, pos, opt, qslot = [tok.cls_token_id], [0], [0], [-1]
+        p, next_opt, block_start, block_end = 1, 1, 1, 1
+        spans = [None] * len(rows)
+
+        def add(tokens, option=0, question=-1, positions=None):
+            nonlocal p
+            ids.extend(tokens)
+            opt.extend([option] * len(tokens))
+            qslot.extend([question] * len(tokens))
+            if positions is None:
+                pos.extend(range(p, p + len(tokens)))
+                p += len(tokens)
+            else:
+                pos.extend(positions)
+
+        for qi in q_order:
+            r = rows[qi]
+            p = block_start
+            add(self._toks(f"{r['type']} question: {r['ins']}"))
+            s = [None] * len(r["options"])
+            start_pos, longest = p, 0
+            for oi in opt_orders[qi]:
+                t = [tok.mask_token_id] + self._toks(" " + r["options"][oi])
+                start = len(ids)
+                add(t, next_opt, qi, range(start_pos, start_pos + len(t)))
+                longest = max(longest, len(t))
+                next_opt += 1
+                s[oi] = (start, len(ids))
+            p = start_pos + longest
+            add([tok.sep_token_id])
+            spans[qi] = s
+            block_end = max(block_end, p)
+        p = block_end
+        room = self.max_len - len(ids) - 1
+        if room <= 64:
+            raise ValueError("the questions alone fill the context window; ask fewer at once")
+        add(state_ids[:room] + [tok.sep_token_id])
+        layout = (np.asarray(pos), np.asarray(opt), np.asarray(qslot))
+        return np.asarray(ids), spans, layout, max(0, len(state_ids) - room)
+
+    @torch.no_grad()
+    def _forward(self, built, types):
+        seqs = [b[0] for b in built]
+        n, dev = max(map(len, seqs)), self.device
+        B = len(seqs)
+        ids = torch.full((B, n), self.tok.pad_token_id, dtype=torch.long)
+        mask = torch.zeros((B, n), dtype=torch.long)
+        pos = torch.zeros((B, n), dtype=torch.long)
+        opt = torch.zeros((B, n), dtype=torch.long)
+        qs = torch.full((B, n), -1, dtype=torch.long)
+        for i, (s, _, lay, _) in enumerate(built):
+            ids[i, :len(s)] = torch.from_numpy(s).long()
+            mask[i, :len(s)] = 1
+            pos[i, :len(s)] = torch.from_numpy(lay[0]).long()
+            opt[i, :len(s)] = torch.from_numpy(lay[1]).long()
+            qs[i, :len(s)] = torch.from_numpy(lay[2]).long()
+        ids, mask, pos, opt, qs = (x.to(dev) for x in (ids, mask, pos, opt, qs))
+        keys = mask.bool()[:, None, :]
+        other = (opt[:, :, None] > 0) & (opt[:, None, :] > 0) & (opt[:, :, None] != opt[:, None, :]) \
+            & (qs[:, :, None] == qs[:, None, :])
+        full = keys & ~other
+        near = (pos[:, :, None] - pos[:, None, :]).abs() <= self._window
+        kw = {"attention_mask": {"full_attention": full[:, None], "sliding_attention": (full & near)[:, None]},
+              "position_ids": pos}
+        with torch.autocast("cuda" if dev.startswith("cuda") else "cpu", dtype=torch.bfloat16,
+                            enabled=dev.startswith("cuda") or self.cpu_bf16):
+            h = self.model.enc(input_ids=ids, **kw).last_hidden_state
+            pooled, owner = [], []
+            for b, ((_, sp, _, _), ty) in enumerate(zip(built, types)):
+                for d_spans, t in zip(sp, ty):
+                    for a, e in d_spans:
+                        pooled.append(h[b, a:e].mean(0))
+                        owner.append(t)
+            reps = torch.stack(pooled) + self.model.type_emb(torch.tensor(owner, device=dev))
+            z = self.model.scorer(reps).squeeze(-1).float().cpu().numpy()
+        out, k = [], 0
+        for _, sp, _, _ in built:
+            per = []
+            for d_spans in sp:
+                per.append(z[k:k + len(d_spans)])
+                k += len(d_spans)
+            out.append(per)
+        return out
+
+    def _raw(self, rows, state_texts, batch_size, two_orders=True):
+        """Logits per state per question, averaged over the given and the reversed order (or the given order only)."""
+        n = len(rows)
+        given = (list(range(n)), [list(range(len(r["options"]))) for r in rows])
+        rev = (given[0][::-1], [o[::-1] for o in given[1]])
+        types = [TYPE[r["type"]] for r in rows]
+        res, dropped = [], []
+        for i in range(0, len(state_texts), batch_size):
+            part = [self._toks(t) for t in state_texts[i:i + batch_size]]
+            acc = None
+            for q_order, o_orders in ((given, rev) if two_orders else (given,)):
+                built = [self._build(rows, s, q_order, o_orders) for s in part]
+                z = self._forward(built, [types] * len(built))
+                acc = z if acc is None else [[a + b for a, b in zip(x, y)] for x, y in zip(acc, z)]
+            k = 2 if two_orders else 1
+            res += [[a / k for a in x] for x in acc]
+            dropped += [b[3] for b in built]
+        return res, dropped
+
+    # ------------------------------------------------------------------ public API
+    def predict_batch(self, states: List[Union[str, dict, list]], questions: Dict[str, Dict[str, Any]],
+                      batch_size: int = 4, calibrate: bool = True, fast: bool = False) -> List[Dict[str, Any]]:
+        """Answer the same questions for many states. Returns one result per state, in Laya's layout.
+        fast=True reads each state once (given order) instead of twice (given and reversed, averaged): about half
+        the time; answers change on well under 1% of questions (measured on validation: 0.3%)."""
+        if not questions:
+            return [{"model": "judith", "answers": {}, "usage": {"input_tokens": 0}} for _ in states]
+        qids = list(questions)
+        rows, keys = [], []
+        for qid in qids:
+            q = questions[qid]
+            k, opts = _options(q)
+            rows.append({"type": q["type"], "ins": q.get("instructions", ""), "options": opts})
+            keys.append(k)
+        texts = [s if isinstance(s, str) else json.dumps(s, ensure_ascii=False) for s in states]
+        logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast)
+        null = None
+        if calibrate and any(self.alpha.get(r["type"], 0) for r in rows):
+            sig = json.dumps([rows], sort_keys=True)
+            if sig not in self._null:
+                self._null[sig] = self._raw(rows, [self.cfg.get("null_state", "N/A")], 1)[0][0]  # both orders, cached
+            null = self._null[sig]
+        out = []
+        for zs, drop, text in zip(logits, dropped, texts):
+            answers = {}
+            for j, (qid, r, k) in enumerate(zip(qids, rows, keys)):
+                z = np.asarray(zs[j], float)
+                if null is not None:
+                    z = z - self.alpha.get(r["type"], 0.0) * _lsm(np.asarray(null[j], float))
+                p = _softmax(z, self.temps[r["type"]] if calibrate else 1.0)
+                best = int(np.argmax(p))
+                a = {"type": r["type"], "confidence": round(float(p[best]), 4)}
+                if r["type"] == "noul":
+                    a.update(noul=round(float(p[1]), 4), answer=bool(best == 1))
+                elif r["type"] == "choice":
+                    a.update(choice=k[best], probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
+                else:
+                    a.update(score=round(float(np.dot(np.arange(len(p)), p)), 4), level=best,
+                             legend={str(i): c for i, c in enumerate(questions[qid]["criteria"])},
+                             probabilities={x: round(float(v), 4) for x, v in zip(k, p)})
+                answers[qid] = a
+            n_state = len(self._toks(text))
+            out.append({"model": "judith", "answers": answers,
+                        "usage": {"state_tokens": n_state, "state_tokens_dropped": drop, "truncated": drop > 0}})
+        return out
+
+    def predict(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
+                calibrate: bool = True, fast: bool = False) -> Dict[str, Any]:
+        """Answer typed questions about one state: every question in one encoder pass, run in the given and the
+        reversed order and averaged (fast=True: given order only)."""
+        return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast)[0]
+
+    system_one = predict  # Laya's name for the same call
+
+
+def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool = False) -> Judith:
+    """Load a Judith model: a local model folder, or a Hugging Face model id (downloaded once, then cached).
+
+    device: "cuda", "cpu" or None (GPU if available). cpu_bf16: run in bfloat16 on CPU (the GPU always does);
+    faster on CPUs with native bfloat16. quantize: not offered (dynamic int8 changed 17% of answers)."""
+    if not os.path.isdir(path):
+        from huggingface_hub import snapshot_download
+        path = snapshot_download(path)
+    return Judith(path, device=device, quantize=quantize, cpu_bf16=cpu_bf16)

@@ -1,0 +1,209 @@
+{
+ "model": "judith-v1",
+ "calibration_strength": {
+  "choice": 0.25,
+  "noul": 0.5,
+  "score": 0.5
+ },
+ "temperatures": {
+  "choice": 1.0254937672923345,
+  "noul": 1.1926998818042585,
+  "score": 1.3190561311241313
+ },
+ "suites": {
+  "final.arxiv_field": {
+   "n": 400,
+   "ours": {
+    "n": 400,
+    "accuracy": 0.8025,
+    "macro_f1": 0.8036,
+    "ece": 0.0762,
+    "brier": 0.3115,
+    "nll": 0.645,
+    "mean_confidence": 0.7513,
+    "acc_at_50_coverage": 0.935
+   },
+   "laya": {
+    "n": 400,
+    "accuracy": 0.64,
+    "macro_f1": 0.6494,
+    "ece": 0.1178,
+    "brier": 0.5158,
+    "nll": 1.0013,
+    "mean_confidence": 0.7268,
+    "acc_at_50_coverage": 0.785
+   },
+   "only_ours_right": 83,
+   "only_laya_right": 18,
+   "mcnemar_p": 3.7288032400274995e-11
+  },
+  "final.news_section": {
+   "n": 359,
+   "ours": {
+    "n": 359,
+    "accuracy": 0.7465,
+    "macro_f1": 0.7265,
+    "ece": 0.0997,
+    "brier": 0.3746,
+    "nll": 0.8374,
+    "mean_confidence": 0.7985,
+    "acc_at_50_coverage": 0.9274
+   },
+   "laya": {
+    "n": 359,
+    "accuracy": 0.7103,
+    "macro_f1": 0.6969,
+    "ece": 0.1362,
+    "brier": 0.432,
+    "nll": 1.028,
+    "mean_confidence": 0.8436,
+    "acc_at_50_coverage": 0.8939
+   },
+   "only_ours_right": 28,
+   "only_laya_right": 15,
+   "mcnemar_p": 0.0659940344557981
+  },
+  "final.github_issue_type": {
+   "n": 390,
+   "ours": {
+    "n": 390,
+    "accuracy": 0.6179,
+    "macro_f1": 0.5752,
+    "ece": 0.0554,
+    "brier": 0.5041,
+    "nll": 0.8509,
+    "mean_confidence": 0.6414,
+    "acc_at_50_coverage": 0.7282
+   },
+   "laya": {
+    "n": 390,
+    "accuracy": 0.5538,
+    "macro_f1": 0.4939,
+    "ece": 0.1233,
+    "brier": 0.5561,
+    "nll": 0.9233,
+    "mean_confidence": 0.6738,
+    "acc_at_50_coverage": 0.7077
+   },
+   "only_ours_right": 54,
+   "only_laya_right": 29,
+   "mcnemar_p": 0.008036706377857002
+  },
+  "final.qa_topic": {
+   "n": 380,
+   "ours": {
+    "n": 380,
+    "accuracy": 0.8553,
+    "macro_f1": 0.8578,
+    "ece": 0.0292,
+    "brier": 0.2121,
+    "nll": 0.4361,
+    "mean_confidence": 0.8514,
+    "acc_at_50_coverage": 0.9632
+   },
+   "laya": {
+    "n": 380,
+    "accuracy": 0.7921,
+    "macro_f1": 0.7894,
+    "ece": 0.0814,
+    "brier": 0.3,
+    "nll": 0.605,
+    "mean_confidence": 0.8684,
+    "acc_at_50_coverage": 0.9474
+   },
+   "only_ours_right": 47,
+   "only_laya_right": 23,
+   "mcnemar_p": 0.005582667351023373
+  },
+  "final.answer_match": {
+   "n": 157,
+   "ours": {
+    "n": 157,
+    "accuracy": 0.5987,
+    "macro_f1": 0.5985,
+    "ece": 0.1462,
+    "brier": 0.5285,
+    "nll": 0.7812,
+    "mean_confidence": 0.7415,
+    "acc_at_50_coverage": 0.6154
+   },
+   "laya": {
+    "n": 157,
+    "accuracy": 0.5541,
+    "macro_f1": 0.5406,
+    "ece": 0.1868,
+    "brier": 0.5413,
+    "nll": 0.7507,
+    "mean_confidence": 0.7162,
+    "acc_at_50_coverage": 0.5769
+   },
+   "only_ours_right": 38,
+   "only_laya_right": 31,
+   "mcnemar_p": 0.47036853185814453
+  },
+  "final.app_review_stars": {
+   "n": 400,
+   "ours": {
+    "n": 400,
+    "accuracy": 0.45,
+    "macro_f1": 0.4441,
+    "ece": 0.2306,
+    "brier": 0.722,
+    "nll": 1.406,
+    "mean_confidence": 0.6806,
+    "acc_at_50_coverage": 0.57
+   },
+   "laya": {
+    "n": 400,
+    "accuracy": 0.2575,
+    "macro_f1": 0.1498,
+    "ece": 0.5403,
+    "brier": 1.1942,
+    "nll": 3.628,
+    "mean_confidence": 0.7978,
+    "acc_at_50_coverage": 0.345
+   },
+   "only_ours_right": 103,
+   "only_laya_right": 26,
+   "mcnemar_p": 4.855987785091934e-12
+  },
+  "final.app_review_positive": {
+   "n": 398,
+   "ours": {
+    "n": 398,
+    "accuracy": 0.9121,
+    "macro_f1": 0.9121,
+    "ece": 0.0414,
+    "brier": 0.1374,
+    "nll": 0.2503,
+    "mean_confidence": 0.9136,
+    "acc_at_50_coverage": 0.9648
+   },
+   "laya": {
+    "n": 398,
+    "accuracy": 0.505,
+    "macro_f1": 0.34,
+    "ece": 0.4952,
+    "brier": 0.9891,
+    "nll": 5.2648,
+    "mean_confidence": 0.9992,
+    "acc_at_50_coverage": 0.5528
+   },
+   "only_ours_right": 180,
+   "only_laya_right": 18,
+   "mcnemar_p": 8.510564695487218e-35
+  }
+ },
+ "macro_accuracy": {
+  "ours": 0.7118571428571429,
+  "laya": 0.5732571428571429
+ },
+ "pooled": {
+  "n": 2484,
+  "ours": 0.7214170692431562,
+  "laya": 0.571256038647343,
+  "only_ours_right": 533,
+  "only_laya_right": 160,
+  "mcnemar_p": 1.0476569992540475e-47
+ }
+}
