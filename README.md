@@ -1,4 +1,9 @@
-# Judith
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/judith-wordmark-dark.svg">
+    <img alt="judith" src="assets/judith-wordmark.svg" width="320">
+  </picture>
+</h1>
 
 **A small, fast decision model.** Give it a piece of text (or JSON) and typed questions: pick one option, yes or no, or
 a score. Judith answers every question in one encoder pass and returns calibrated probabilities. It is built for the
