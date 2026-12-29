@@ -11,9 +11,10 @@ from, can have seen them. Labels come from the source. The sets and the question
 before any model ran. Builder and scorer: [`eval/`](../eval/), see [evaluation.md](evaluation.md).
 
 These are judith-v1's numbers. The test was first scored with the previous model (also 71.2 average); judith-v1 was
-trained after that, from it, with more data (long documents and star ratings). Nothing in that training was chosen
-with this test, and its training items were checked against these test items. This is the test's second scoring;
-the newer test in section 6 has been scored once.
+trained after that, from it, with more data (long documents and star ratings). Star ratings were added because the
+previous model scored only 45% on them in this very test, so that row is not an independent check of judith-v1; the
+newer star set in section 6 is. No test item was trained on (training items were checked for overlap). This is the
+test's second scoring, plus one more look to report how the default accept / escalate cutoffs behave.
 
 | Test set (cases) | Task | Judith | Laya | Paired p | ECE Judith | ECE Laya |
 |---|---|---|---|---|---|---|
@@ -113,7 +114,9 @@ Built after judith-v1's training data was fixed, with the same builder (`eval/fr
 --until 2026-12-29`): arXiv, news, GitHub and Stack Exchange items from those two days, minus anything already in
 section 1's test. App Store reviews from six other English-language stores (UK, Australia, Canada, India, Ireland,
 New Zealand), posted on or after 2026-12-04. Three long-document sets were built from the same items. Sets and
-wording fixed and committed before scoring; each model run once, GPU.
+wording fixed and committed before scoring. The table is the first and only scoring of the six short sets; the three
+long sets were scored a second time to try one other yes/no cutoff (the 0.75 below), so that figure is a hint, not a
+clean result. The very-negative-review question is worded as in part of the training data.
 
 | Test set (cases) | Task | Judith | Laya | Paired p |
 |---|---|---|---|---|
@@ -142,7 +145,8 @@ yes on long documents (on these sets that adds 2 points on average, with fewer i
   includes ATIS, WikiQA, banking77 and AG News. Those held-out results may be slightly flattered.
 - **Repeated looks.** Laya's benchmark sets were scored several times while Judith was developed (every choice was made
   on validation data, but repeated looks still make results slightly optimistic). The new-data test of section 1 has
-  been scored twice (previous model, then judith-v1); the newer test of section 6 once.
+  been scored twice (previous model, then judith-v1), and the cutoff report is a third look; in the newer test of
+  section 6 the short sets were scored once, the long sets twice.
 - **Request routing** carries much of the held-out lead; without it the held-out average is a tie, 74.6 vs 74.6.
 - **Labels from sources** carry some noise (a feed can file a story under an odd section); it is the same for both.
 - **English only.** Laya also ships a multilingual checkpoint; no multilingual comparison has been made.

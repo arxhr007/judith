@@ -90,8 +90,8 @@ issue labels, Stack Exchange site, the reviewer's star rating). The test design 
 | **Average of 7** | **71.2** | 57.3 | |
 | **Average without the two review sets** | **71.6** | 65.0 | |
 
-A second test of the same kind, from items posted on 2026-12-28 and 29 and scored once: 76.2 vs 60.2 on six sets,
-60.8 vs 55.0 on three long-document sets.
+A second test of the same kind, mostly from items posted on 2026-12-28 and 29: 76.2 vs 60.2 on six sets, 60.8 vs 55.0
+on three long-document sets (first scoring of each).
 
 \* Laya answers "no" to almost every yes/no question on these reviews; asked as a choice (negative / positive) it gets
 95% on a sample. That gap is Laya's yes/no format failing on this input, not a lack of sentiment ability.
