@@ -260,6 +260,18 @@ class Base:
         return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast,
                                   min_confidence=min_confidence, thresholds=thresholds, escalate=escalate)[0]
 
+    def _long_noul(self, p):
+        """[P(false), P(true)] for a whole document from its windows' P(true). The most confident window alone drifts
+        up with the number of windows, so a model folder can carry "long_noul", a logistic map fitted on held-out long
+        documents: max * (largest log-odds) + log_windows * log(windows) + mean * (mean log-odds) + bias."""
+        cal, p = self.cfg.get("long_noul"), np.asarray(p, float)
+        if not cal or len(p) == 1:
+            return np.array([1 - p.max(), p.max()])
+        z = np.log(np.clip(p, 1e-6, 1)) - np.log(np.clip(1 - p, 1e-6, 1))
+        v = cal["max"] * z.max() + cal["log_windows"] * np.log(len(z)) + cal["mean"] * z.mean() + cal["bias"]
+        yes = float(1 / (1 + np.exp(-v)))
+        return np.array([1 - yes, yes])
+
     def predict_long(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                      window: int = None, stride: int = None, aggregate: str = "auto", batch_size: int = 4,
                      calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
@@ -268,15 +280,16 @@ class Base:
         and combine the answers per question.
 
         aggregate="auto": yes/no takes the window most sure it is true (the statement holds if any part supports
-        it); choice and score take the single most confident window, so one decisive passage is not outvoted by
-        the many neutral ones. aggregate="mean" averages the windows' probabilities instead.
+        it), corrected for the number of windows if the model folder has a fit for that ("long_noul"); choice and
+        score take the single most confident window, so one decisive passage is not outvoted by the many neutral
+        ones. aggregate="mean" averages the windows' probabilities instead.
         window (tokens of state per window) defaults to 512 (or less if the questions leave less room): the model
         was trained on texts of a few hundred tokens, and one decisive sentence is diluted in a very long window
         (a phishing sentence hidden in a 5,000-token report: P(true) 0.90 with 512-token windows, 0.84 with 2,000;
         0.09 for the report without it). stride defaults to 3/4 of the window.
-        Each answer carries "window": the deciding window's index and token range, and the window count. The
-        deciding window's confidence is not calibrated for the whole document. thresholds / escalate: see
-        predict_batch (escalate gets the whole state)."""
+        Each answer carries "window": the deciding window's index and token range, and the window count. Except for
+        yes/no with "long_noul", the deciding window's confidence is not calibrated for the whole document.
+        thresholds / escalate: see predict_batch (escalate gets the whole state)."""
         thresholds = self._thresholds(thresholds)
         if aggregate not in ("auto", "mean"):
             raise ValueError('aggregate must be "auto" or "mean"')
@@ -304,7 +317,7 @@ class Base:
                 p, win = ps.mean(0), int(np.argmax(ps.max(1)))
             elif r["type"] == "noul":
                 win = int(np.argmax(ps[:, 1]))
-                p = ps[win]
+                p = self._long_noul(ps[:, 1]) if calibrate else ps[win]
             else:
                 win = int(np.argmax(ps.max(1)))
                 p = ps[win]

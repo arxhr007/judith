@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from judith.core import _lsm, _options, _softmax  # noqa: E402
+from judith.layout import Base  # noqa: E402
 
 
 def test_choice_options_keep_order_and_descriptions():
@@ -69,3 +70,24 @@ def test_thresholds_per_type_lookup():
     one = {"accept": 0.8, "escalate": 0.4}
     assert for_type(one, "noul") is one
     assert for_type({"noul": one}, "noul") is one and for_type({"noul": one}, "score") is None
+
+
+def _long(cfg):
+    m = Base.__new__(Base)
+    m.cfg = cfg
+    return m._long_noul
+
+
+def test_long_yes_no_without_a_fit_is_the_most_confident_window():
+    p = _long({})([0.1, 0.8, 0.3])
+    assert np.allclose(p, [0.2, 0.8])
+
+
+def test_long_yes_no_fit_counts_windows_and_leaves_a_single_window_alone():
+    cal = {"long_noul": {"max": 1.0, "log_windows": -1.0, "mean": 0.0, "bias": 0.0}}
+    f = _long(cal)
+    assert np.allclose(f([0.8]), [0.2, 0.8])                       # one window: same as predict
+    two, many = f([0.8, 0.1])[1], f([0.8] + [0.1] * 19)[1]
+    assert 0.8 > two > many                                        # the same best window counts for less among more
+    assert np.isclose(two, 4 / (4 + 2))                            # odds 4 divided by 2 windows
+    assert np.allclose(sum(f([1.0, 0.0])), 1)                      # no overflow at the ends
