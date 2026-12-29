@@ -108,7 +108,7 @@ class Router:
     def model(self, name: str):
         m = self._models[name]
         if isinstance(m, str):
-            from .core import load
+            from . import load
             m = self._models[name] = load(m, **self._load_kwargs)
         return m
 

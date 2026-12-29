@@ -1,0 +1,46 @@
+{
+ "suites": {
+  "long.arxiv_needle": {
+   "n": 240,
+   "ours_long": 0.6458333333333334,
+   "laya_long": 0.5791666666666667,
+   "ours_cut": 0.5666666666666667,
+   "only_ours_right": 31,
+   "only_laya_right": 15,
+   "mcnemar_p": 0.02589608179323477,
+   "needle_in_second_half": {
+    "ours_long": 0.863013698630137,
+    "ours_cut": 0.3150684931506849,
+    "laya_long": 0.9863013698630136
+   }
+  },
+  "long.news_topic": {
+   "n": 150,
+   "ours_long": 0.8666666666666667,
+   "laya_long": 0.82,
+   "ours_cut": 0.8133333333333334,
+   "only_ours_right": 22,
+   "only_laya_right": 15,
+   "mcnemar_p": 0.3240086000878364
+  },
+  "long.issue_bug": {
+   "n": 160,
+   "ours_long": 0.6625,
+   "laya_long": 0.58125,
+   "ours_cut": 0.575,
+   "only_ours_right": 41,
+   "only_laya_right": 28,
+   "mcnemar_p": 0.1480321806927584,
+   "needle_in_second_half": {
+    "ours_long": 0.5490196078431373,
+    "ours_cut": 0.19607843137254902,
+    "laya_long": 0.8235294117647058
+   }
+  }
+ },
+ "macro": {
+  "ours_long": 0.7250000000000001,
+  "laya_long": 0.6601388888888889,
+  "ours_cut": 0.6516666666666666
+ }
+}

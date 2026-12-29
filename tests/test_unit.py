@@ -39,3 +39,33 @@ def test_softmax_and_log_softmax():
     assert abs(p.sum() - 1) < 1e-9 and np.argmax(p) == 2
     assert np.allclose(np.exp(_lsm(z)), p)
     assert _softmax(z, 10.0).max() < p.max()  # a higher temperature flattens
+
+
+def test_fit_thresholds_accept_and_escalate():
+    from judith.decide import decision, fit_thresholds
+    conf = [0.95] * 50 + [0.7] * 50 + [0.4] * 50
+    right = [True] * 48 + [False] * 2 + [True] * 30 + [False] * 20 + [True] * 10 + [False] * 40
+    th = fit_thresholds(conf, right, target_accuracy=0.9, max_escalate_accuracy=1 / 3)
+    assert th["accept"] == 0.95 and th["escalate"] == 0.7
+    assert decision(0.96, th) == "accept" and decision(0.8, th) == "verify" and decision(0.5, th) == "escalate"
+    assert abs(th["accept_share"] - 1 / 3) < 1e-9 and th["accept_accuracy"] == 0.96
+
+
+def test_fit_thresholds_accepts_nothing_when_target_unreachable():
+    from judith.decide import fit_thresholds
+    th = fit_thresholds([0.6, 0.7, 0.8], [False, True, False], target_accuracy=0.99)
+    assert th["accept"] == 1.01 and th["accept_accuracy"] is None
+
+
+@pytest.mark.parametrize("bad", [([], []), ([0.5], [True, False]), ([1.5], [True])])
+def test_fit_thresholds_rejects_bad_input(bad):
+    from judith.decide import fit_thresholds
+    with pytest.raises(ValueError):
+        fit_thresholds(*bad)
+
+
+def test_thresholds_per_type_lookup():
+    from judith.decide import for_type
+    one = {"accept": 0.8, "escalate": 0.4}
+    assert for_type(one, "noul") is one
+    assert for_type({"noul": one}, "noul") is one and for_type({"noul": one}, "score") is None

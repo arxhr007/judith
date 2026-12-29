@@ -66,16 +66,50 @@ results = model.predict_batch([state1, state2, state3], questions)
 
 Same questions for every state; one result per state, in order.
 
-## Abstaining
+## Abstaining and escalating
+
+Simple: one threshold.
 
 ```python
 out = model.predict(state, questions, min_confidence=0.85)
 out["answers"]["team"]["abstain"]     # True when the answer's confidence is below 0.85
 ```
 
-The answer is still given; `abstain` tells you to hand the case to a person or a larger model. Because the
-confidences are calibrated, the threshold means what it says: of answers given with confidence 0.85, about 85% are
-right. Pick it on your own data: a higher threshold escalates more cases and makes fewer mistakes.
+Three-way: accept, verify, escalate, with cutoffs fitted per question type on labelled examples.
+
+```python
+examples = [(state, questions, {"team": "billing", "spam": False}), ...]   # like your traffic, not your test set
+th = model.fit_thresholds(examples, target_accuracy=0.9)   # {"choice": {"accept": 0.65, "escalate": 0.5, ...}, ...}
+out = model.predict(state, questions, thresholds=th)      # or thresholds="default": the model folder's own
+out["answers"]["team"]["decision"]    # "accept" | "verify" | "escalate"
+```
+
+- **accept:** confidence at or above the accept cutoff; on the fitting examples these answers were right at least
+  `target_accuracy` of the time.
+- **escalate:** below the escalate cutoff; on the fitting examples these were mostly wrong (at most 1 in 3 right).
+- **verify:** in between.
+
+Hand escalations to a person or a larger model in the same call:
+
+```python
+def ask_bigger_model(state, question_id, question, answer):
+    ...                                   # return an answer dict, or None to keep Judith's
+out = model.predict(state, questions, thresholds=th, escalate=ask_bigger_model)
+out["answers"]["team"]["escalated"], out["answers"]["team"]["judith_answer"]
+```
+
+Without `thresholds`, `escalate` is called for answers that `abstain` (`min_confidence`). The answer is always given;
+the decision only says how far to trust it.
+
+judith-v1 ships default cutoffs fitted on its validation split (`thresholds="default"`). On the fresh test (posted
+after both models were frozen) they behaved like this; accuracy on new data is a few points below the 90% fitted on
+validation, so fit your own on examples like your traffic:
+
+| Type | Accepted | Right among accepted | Escalated | Right among escalated |
+|---|---|---|---|---|
+| choice | 73% | 84.8% | 11% | 49.4% |
+| yes/no | 82% | 88.4% | 0% | n/a |
+| score (1 to 5 stars) | 10% | 79.5% | 2% | 22.2% |
 
 ## Long inputs
 
@@ -93,8 +127,44 @@ out["answers"]["phish"]["window"]   # {"index": 3, "token_start": 1152, "token_e
   gets diluted in a very long window. A phishing sentence hidden in a 5,000-token report scores P(true) 0.92 with
   512-token windows and 0.79 with 2,000; the report without it scores 0.12.
 - The windows run in shared batches; a 5,000-token document takes under a second on a laptop GPU.
+- On long documents built from fresh data (hidden paper, hidden bug report, section of 15 stories) `predict_long`
+  scores 72.5 against Laya's `predict_long` 66.0, and 65.2 when the document is cut instead
+  ([results](results.md#5-long-documents)).
 - The deciding window's confidence is that window's, not a calibrated number for the whole document: with many
   windows, the yes/no maximum drifts upwards even without a signal.
+
+## ONNX (no PyTorch at run time)
+
+```
+pip install "judith[export]"            # once, where PyTorch is installed
+judith export-onnx models/judith-v1      # writes models/judith-v1/onnx/ (encoder.onnx, head.npz, meta.json)
+
+pip install "judith[onnx]"               # where it runs: onnxruntime + tokenizers + numpy are enough
+```
+
+```python
+model = judith.load("models/judith-v1", backend="onnx")   # CPU; threads=N to set onnxruntime's thread count
+```
+
+Same API and the same answers as PyTorch on CPU (fp32; `tests/test_onnx.py` checks every answer, both orders, fast
+mode, long documents and the tokenizer, and that neither PyTorch nor transformers is imported). Speed on our test
+CPU (16 threads, `fast=True`): a short email with 1 question 181 ms (PyTorch 280 ms), with 5 questions 489 ms
+(541 ms); a 1,655-token input 13.5 s (PyTorch 7.0 s). So it suits short inputs and machines without PyTorch, not
+long documents. int8 quantization changed about 1 in 5 answers and is not offered.
+
+## Other languages: the Router
+
+```python
+r = judith.Router("models/judith-v1", "path/to/multilingual-model")   # loaded on first use
+r.predict({"message": "Mein Konto wurde zweimal belastet"}, questions)["routed_to"]   # "multilingual"
+judith.detect({"message": "I was charged twice"})   # {"english": True, "reason": ..., ...}
+```
+
+`detect` reads only the state's text values (JSON keys are usually English whatever the content), and sends text to
+the multilingual model when it is mostly in a non-Latin script, has clearly more function words of another language
+than of English, or many accented letters. Undecided text (short, numbers, code) goes to the English model. On our
+training data it routed 99.5% of English and 96.9% of non-English texts correctly. A multilingual Judith model is not
+published yet (it trails Laya's multilingual checkpoint on XNLI); the Router works with any two Judith model folders.
 
 ## HTTP server
 
@@ -104,14 +174,21 @@ curl -X POST localhost:8000/predict -d '{"state": "Win a free phone!", "question
 ```
 
 Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [...]`), `POST /predict_long`
-(`"window"`, `"stride"`, `"aggregate"`). Every POST also takes `"fast"` and `"min_confidence"`. Errors return
-`{"error": "..."}` with status 400. There is no authentication: put it behind your own gateway before exposing it.
+(`"window"`, `"stride"`, `"aggregate"`). Every POST also takes `"fast"`, `"min_confidence"` and `"thresholds"`
+(a dict or `"default"`). Errors return `{"error": "..."}` with status 400 (401 for a missing or wrong key).
+
+- **API key:** set `JUDITH_API_KEY` in the server's environment and every POST needs
+  `Authorization: Bearer <key>` (`/health` stays open). Without it there is no authentication: keep the default
+  127.0.0.1 or put a gateway in front.
+- **ONNX:** `--backend onnx` serves an exported model without PyTorch.
+- **Two languages:** `--multilingual ML_MODEL` holds both models and routes each state (`POST /route` shows the
+  choice; a request may force `"model": "english"` or `"multilingual"`).
 
 Docker (CPU; the model folder is mounted, not built in):
 
 ```
 docker build -t judith .
-docker run --rm -p 8000:8000 -v /path/to/judith-v1:/model:ro judith
+docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v1:/model:ro judith
 ```
 
 ## Command line
@@ -121,12 +198,16 @@ judith MODEL --questions questions.json --state '{"email": "..."}'      # one st
 judith MODEL --questions questions.json --states states.jsonl --fast    # one state per line, one JSON per line out
 ```
 
-Options: `--device cuda|cpu`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with `--state`). A line that
+Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with
+`--state`). `judith export-onnx MODEL [--out DIR]` writes the ONNX export. A line that
 is not valid JSON is used as plain text.
 
 ## Moving from Laya
 
 `model.system_one(state, questions)` is an alias of `predict` and takes the same question dictionaries;
-`predict_long` and `min_confidence` work like Laya's. Differences: Judith's answer for a yes/no question carries
-`answer` (bool) next to `noul`; abstaining is a flag on each answer (`abstain`) rather than an act head; `usage` reports
-truncation but not token counts for the questions.
+`predict_long` and `min_confidence` work like Laya's, `Router` like Laya's English/multilingual routing, and
+`backend="onnx"` like Laya's ONNX agent. Differences: Judith's answer for a yes/no question carries `answer` (bool)
+next to `noul`; abstaining is a flag on each answer (`abstain`) and the accept / verify / escalate `decision` comes from
+cutoffs on calibrated confidence (`fit_thresholds`), not from an act head or a stability score; `usage` reports
+truncation but not token counts for the questions; the server has one API key (`JUDITH_API_KEY`), not Laya's set
+of server options.

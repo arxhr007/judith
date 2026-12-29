@@ -84,6 +84,24 @@ carries no signal by construction.
 See the README. Raw numbers: [`results/speed_cuda.json`](../results/speed_cuda.json),
 [`results/speed_cpu.json`](../results/speed_cpu.json).
 
+## 5. Long documents
+
+Documents of several thousand tokens built from the fresh test's items (all posted after both models were frozen;
+labels from the sources), fixed before either model ran, one run each, GPU. Judith: `predict_long` defaults
+(512-token windows). Laya: its `predict_long` defaults. Also Judith's plain `predict`, which cuts at 2,048 tokens.
+
+| Suite | Judith | Laya | Judith, cut | Paired p |
+|---|---|---|---|---|
+| A paper of a given field hidden among 10 other arXiv abstracts (yes/no, 240) | **64.6** | 57.9 | 56.7 | 0.026 |
+| Section of 15 news stories (choice of 7, 150) | 86.7 | 82.0 | 81.3 | 0.32 |
+| A bug report hidden among 6 feature requests or questions (yes/no, 160) | 66.2 | 58.1 | 57.5 | 0.15 |
+| **Macro** | **72.5** | 66.0 | 65.2 | |
+
+Ahead on all three (significant on one); reading in windows adds 5 to 9 points over cutting. Weak spot: a hidden item
+in the second half of the document is found less often by Judith than by Laya (86% vs 99% for the arXiv paper, 55%
+vs 82% for the bug report); Laya is lower overall because it is wrong more often elsewhere. Raw numbers:
+[results/long_documents.json](../results/long_documents.json).
+
 ## Caveats
 
 - **One training run.** Single sets vary by 4 to 8 points between training seeds of the same recipe; the averages

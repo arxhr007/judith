@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+- ONNX backend: `judith export-onnx MODEL`, then `judith.load(MODEL, backend="onnx")` runs on onnxruntime, tokenizers
+  and numpy without PyTorch; same answers as PyTorch on CPU; extras `judith[onnx]` and `judith[export]`.
+- Accept / verify / escalate: `fit_thresholds` (cutoffs per question type from labelled examples), `thresholds=` on
+  every predict call (`"default"` uses the model folder's own), `escalate=` hands escalated answers to your function.
+- Server: optional API key (`JUDITH_API_KEY`), `--backend onnx`, `--multilingual` router mode with `POST /route`,
+  `"thresholds"` in requests.
+- The framework-free parts of the package (layout, calibration, answers) moved to `judith/layout.py`; PyTorch is
+  imported only by the PyTorch backend.
 - `Router` and `detect`: send each state to an English or a multilingual model by its language (script,
   accented letters, function words; text values only, JSON keys ignored; undecided goes to English).
 - `predict_long`: long documents in overlapping 512-token windows, combined per question.

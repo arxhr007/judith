@@ -111,3 +111,29 @@ def test_server_roundtrip(model):
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+def test_decisions_and_escalation(model):
+    th = {"accept": 0.99, "escalate": 0.98}  # everything below 0.98 escalates
+    calls = []
+
+    def bigger_model(state, qid, question, answer):
+        calls.append(qid)
+        return {"type": answer["type"], "confidence": 1.0, "answer": True} if answer["type"] == "noul" else None
+
+    out = model.predict("Win a free phone now, click here!", Q, thresholds=th, escalate=bigger_model)
+    for qid, a in out["answers"].items():
+        if qid in calls and a.get("escalated"):
+            assert a["judith_answer"]["decision"] == "escalate" and a["answer"] is True
+        else:
+            assert a["decision"] in ("accept", "verify", "escalate")
+    plain = model.predict("Win a free phone now, click here!", Q)
+    assert all("decision" not in a for a in plain["answers"].values())
+
+
+def test_fit_thresholds_on_examples(model):
+    ex = [("Win a free phone, click here", {"spam": Q["spam"]}, {"spam": True}),
+          ("Meeting moved to 3 pm, see you there", {"spam": Q["spam"]}, {"spam": False})] * 15
+    th = model.fit_thresholds(ex)
+    assert set(th) == {"noul"} and th["noul"]["n"] == 30
+    assert "decision" in model.predict("hello", {"spam": Q["spam"]}, thresholds=th)["answers"]["spam"]
