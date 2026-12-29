@@ -7,6 +7,7 @@
     out["answers"]["spam"]["noul"]   # P(true)
 """
 from .core import Judith, load
+from .router import Router, detect
 
 __version__ = "0.1.0"
-__all__ = ["Judith", "load", "__version__"]
+__all__ = ["Judith", "Router", "detect", "load", "__version__"]

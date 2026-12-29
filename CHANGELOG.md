@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- `Router` and `detect`: send each state to an English or a multilingual model by its language (script,
+  accented letters, function words; text values only, JSON keys ignored; undecided goes to English).
 - `predict_long`: long documents in overlapping 512-token windows, combined per question.
 - `min_confidence`: answers below the threshold carry `abstain: true`.
 - `judith-serve` HTTP server (standard library) and a CPU Dockerfile.
