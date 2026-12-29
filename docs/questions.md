@@ -54,7 +54,7 @@ out["usage"]               # {"state_tokens": 35, "state_tokens_dropped": 0, "tr
 
 | Argument | Default | Effect |
 |---|---|---|
-| `fast` | `False` | Read the input once (given order) instead of twice (given and reversed, averaged). About 2x faster; gave the same answers on all 420 cases checked. |
+| `fast` | `False` | Read the input once (given order) instead of twice (given and reversed, averaged). About 2x faster; matched the two-order answers on 419 of 420 cases checked. |
 | `calibrate` | `True` | `False` returns the raw model softmax. |
 | `batch_size` (`predict_batch`) | 4 | States per forward pass. |
 
@@ -107,9 +107,13 @@ validation, so fit your own on examples like your traffic:
 
 | Type | Accepted | Right among accepted | Escalated | Right among escalated |
 |---|---|---|---|---|
-| choice | 73% | 84.8% | 11% | 49.4% |
-| yes/no | 82% | 88.4% | 0% | n/a |
-| score (1 to 5 stars) | 10% | 79.5% | 2% | 22.2% |
+| choice | 76% | 82.8% | 0.4% | 0% |
+| yes/no | 85% | 88.1% | 0% | n/a |
+| score (1 to 5 stars) | 4% | 88.2% | 2% | 28.6% |
+
+The rest is "verify" (choice 23% at 51% right, yes/no 15% at 53%, score 94% at 46%). Almost nothing is escalated by
+default: the escalate cutoff is set so that at most 1 in 3 below it is right, and few answers are that unsure. Raise
+`escalate` if you want a larger share sent on.
 
 ## Long inputs
 
@@ -124,11 +128,11 @@ out["answers"]["phish"]["window"]   # {"index": 3, "token_start": 1152, "token_e
 - Yes/no takes the window most sure the statement is true (it holds if any part supports it); choice and score take
   the single most confident window. `aggregate="mean"` averages all windows instead.
 - Windows default to 512 tokens: the model was trained on texts of a few hundred tokens, and one decisive sentence
-  gets diluted in a very long window. A phishing sentence hidden in a 5,000-token report scores P(true) 0.92 with
-  512-token windows and 0.79 with 2,000; the report without it scores 0.12.
+  gets diluted in a very long window. A phishing sentence hidden in a 5,000-token report scores P(true) 0.90 with
+  512-token windows and 0.84 with 2,000; the report without it scores 0.09.
 - The windows run in shared batches; a 5,000-token document takes under a second on a laptop GPU.
 - On long documents built from fresh data (hidden paper, hidden bug report, section of 15 stories) `predict_long`
-  scores 72.5 against Laya's `predict_long` 66.0, and 65.2 when the document is cut instead
+  scores 74.1 against Laya's `predict_long` 66.0, and 70.2 when the document is cut instead
   ([results](results.md#5-long-documents)).
 - The deciding window's confidence is that window's, not a calibrated number for the whole document: with many
   windows, the yes/no maximum drifts upwards even without a signal.

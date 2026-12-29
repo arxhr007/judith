@@ -1,0 +1,119 @@
+{
+ "suites": {
+  "fresh2.arxiv_field": {
+   "n": 254,
+   "judith-v1": 0.7992125984251969,
+   "laya": 0.5787401574803149,
+   "judith_vs_laya_mcnemar": [
+    69,
+    13,
+    2.255847494246734e-10
+   ]
+  },
+  "fresh2.news_section": {
+   "n": 114,
+   "judith-v1": 0.8508771929824561,
+   "laya": 0.8333333333333334,
+   "judith_vs_laya_mcnemar": [
+    4,
+    2,
+    0.6875
+   ]
+  },
+  "fresh2.github_issue_type": {
+   "n": 372,
+   "judith-v1": 0.6075268817204301,
+   "laya": 0.5779569892473119,
+   "judith_vs_laya_mcnemar": [
+    47,
+    36,
+    0.272268945972048
+   ]
+  },
+  "fresh2.qa_topic": {
+   "n": 59,
+   "judith-v1": 0.9152542372881356,
+   "laya": 0.864406779661017,
+   "judith_vs_laya_mcnemar": [
+    6,
+    3,
+    0.5078125
+   ]
+  },
+  "fresh2.app_review_stars": {
+   "n": 400,
+   "judith-v1": 0.48,
+   "laya": 0.2575,
+   "judith_vs_laya_mcnemar": [
+    121,
+    32,
+    2.2261545369406011e-13
+   ],
+   "mae": {
+    "judith-v1": 0.6775,
+    "laya": 1.52
+   }
+  },
+  "fresh2.app_review_positive": {
+   "n": 400,
+   "judith-v1": 0.92,
+   "laya": 0.5025,
+   "judith_vs_laya_mcnemar": [
+    174,
+    7,
+    7.630222111597842e-43
+   ]
+  },
+  "long2.arxiv_needle": {
+   "n": 160,
+   "judith-v1": 0.60625,
+   "laya": 0.575,
+   "judith_vs_laya_mcnemar": [
+    18,
+    13,
+    0.47312965989112854
+   ],
+   "needle_in_second_half": {
+    "judith-v1": 0.8333333333333334,
+    "laya": 0.9761904761904762
+   }
+  },
+  "long2.issue_bug": {
+   "n": 120,
+   "judith-v1": 0.5666666666666667,
+   "laya": 0.5583333333333333,
+   "judith_vs_laya_mcnemar": [
+    19,
+    18,
+    1.0
+   ],
+   "needle_in_second_half": {
+    "judith-v1": 0.7142857142857143,
+    "laya": 0.8285714285714286
+   }
+  },
+  "long2.review_needle": {
+   "n": 120,
+   "judith-v1": 0.65,
+   "laya": 0.5166666666666667,
+   "judith_vs_laya_mcnemar": [
+    42,
+    26,
+    0.06811867428409976
+   ],
+   "needle_in_second_half": {
+    "judith-v1": 0.8387096774193549,
+    "laya": 0.22580645161290322
+   }
+  }
+ },
+ "macro_short": {
+  "judith-v1": 0.7621451517360365,
+  "laya": 0.6024062099536628
+ },
+ "macro_long": {
+  "judith-v1": 0.6076388888888888,
+  "laya": 0.5499999999999999
+ },
+ "note": "judith_vs_laya_mcnemar = [only Judith right, only Laya right, p]; needle_in_second_half = share right among documents with the hidden item in the second half"
+}

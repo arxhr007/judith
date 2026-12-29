@@ -272,8 +272,8 @@ class Base:
         the many neutral ones. aggregate="mean" averages the windows' probabilities instead.
         window (tokens of state per window) defaults to 512 (or less if the questions leave less room): the model
         was trained on texts of a few hundred tokens, and one decisive sentence is diluted in a very long window
-        (a phishing sentence hidden in a 5,000-token report: P(true) 0.92 with 512-token windows, 0.79 with 2,000;
-        0.12 for the report without it). stride defaults to 3/4 of the window.
+        (a phishing sentence hidden in a 5,000-token report: P(true) 0.90 with 512-token windows, 0.84 with 2,000;
+        0.09 for the report without it). stride defaults to 3/4 of the window.
         Each answer carries "window": the deciding window's index and token range, and the window count. The
         deciding window's confidence is not calibrated for the whole document. thresholds / escalate: see
         predict_batch (escalate gets the whole state)."""

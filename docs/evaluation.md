@@ -42,9 +42,11 @@ python eval/bench_speed.py fresh_test.jsonl MODEL --laya --device cpu --n 5
 ## The 2026-12 run
 
 The official numbers in [results.md](results.md) come from the same builder, run on 2026-12-28 for items from
-2026-12-04 to 2026-12-27. Two further rules applied there: the sets, wording and model were committed before either
-model ran, and 2 items that overlapped Judith's training text were dropped before scoring.
+2026-12-04 to 2026-12-27. Two further rules applied there: the sets and wording were committed before any model ran,
+and 2 items that overlapped Judith's training text were dropped before scoring. Section 6 of results.md is a second
+test from the same builder (`--since 2026-12-28 --until 2026-12-29`).
 
 Rerunning the public scripts above on the same cached downloads (`fresh_test.py`, then `compare.py --laya`, the
-packaged bfloat16 model, both models through their public calls) gives 71.2 vs 57.5 on average, every set within
-half a point of the official run.
+packaged bfloat16 model, both models through their public calls) gave 71.2 vs 57.5 on average with the previous
+model, every set within half a point of the official run. judith-v1's package answers match its research run on 419
+of 420 checked cases.

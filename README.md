@@ -76,28 +76,31 @@ job. Every number below is from one run of each model on the same cases.
 
 **Entirely new data.** Seven test sets built only from items posted on or after 2026-12-04, after both models were
 frozen, so neither model can have seen them. Labels come from the sources (arXiv category, news section, maintainers'
-issue labels, Stack Exchange site, the reviewer's star rating). The test design was fixed before either model ran.
+issue labels, Stack Exchange site, the reviewer's star rating). The test design was fixed before any model ran.
 
 | Test set (cases) | Judith | Laya | Paired p |
 |---|---|---|---|
-| arXiv paper field, 8 fields (400) | **80.2** | 64.0 | <0.001 |
-| Stack Exchange question topic, 8 sites (380) | **85.5** | 79.2 | 0.006 |
-| News section, BBC + Guardian, 7 sections (359) | 74.7 | 71.0 | 0.07 |
-| GitHub issue: bug / feature / question (390) | **61.8** | 55.4 | 0.008 |
-| Does this answer fit the question? (157) | 59.9 | 55.4 | 0.47 |
-| App review stars, 1 to 5 (400) | **45.0** | 25.8 | <0.001 |
-| Is this app review positive? (398) | **91.2** | 50.5\* | <0.001 |
+| arXiv paper field, 8 fields (400) | **78.0** | 64.0 | <0.001 |
+| Stack Exchange question topic, 8 sites (380) | **85.0** | 79.2 | 0.01 |
+| News section, BBC + Guardian, 7 sections (359) | **74.9** | 71.0 | 0.04 |
+| GitHub issue: bug / feature / question (390) | **62.6** | 55.4 | 0.003 |
+| Does this answer fit the question? (157) | 57.3 | 55.4 | 0.82 |
+| App review stars, 1 to 5 (400) | **47.0** | 25.8 | <0.001 |
+| Is this app review positive? (398) | **92.7** | 50.5\* | <0.001 |
 | **Average of 7** | **71.2** | 57.3 | |
-| **Average without the two review sets** | **72.4** | 65.0 | |
+| **Average without the two review sets** | **71.6** | 65.0 | |
+
+A second test of the same kind, from items posted on 2026-12-28 and 29 and scored once: 76.2 vs 60.2 on six sets,
+60.8 vs 55.0 on three long-document sets.
 
 \* Laya answers "no" to almost every yes/no question on these reviews; asked as a choice (negative / positive) it gets
 95% on a sample. That gap is Laya's yes/no format failing on this input, not a lack of sentiment ability.
 
-**Laya's own application benchmark and other public test sets** (19 sets): Judith 73.0, Laya 68.3 on average; on 8
-held-out sets neither model trained on, 77.5 vs 70.8. Laya is still ahead on AG News (95.0 vs 90.0), phishing
-(98.0 vs 94.5), support triage (50.2 vs 44.8) and SpamAssassin spam (96.2 vs 92.2).
+**Laya's own application benchmark and other public test sets** (19 sets): Judith 72.9, Laya 68.3 on average; on 8
+held-out sets neither model trained on, 76.8 vs 70.8. Laya is still ahead on AG News (95.0 vs 90.2), phishing
+(98.0 vs 94.8), prompt injection (90.0 vs 84.5) and SpamAssassin spam (96.2 vs 93.0).
 
-Calibration error is lower than Laya's on all 7 new-data sets and on 11 of the 19 others (Laya's is lower on the
+Calibration error is lower than Laya's on all 7 new-data sets and on 9 of the 19 others (Laya's is lower on the
 email, spam and other sets built from its own training sources). Answers almost never change when options are
 reordered (0.1 to 0.5% of answers vs Laya's 6.8%). Full tables and caveats:
 [docs/results.md](docs/results.md).
@@ -112,8 +115,8 @@ Milliseconds per case, median, laptop RTX 5060 GPU / 16-thread laptop CPU, throu
 | Judith, default | 105 | 103 | 1,460 | 2,253 |
 | Laya | 52 | 59 | 1,052 | 3,059 |
 
-The default reads each input twice (given and reversed order) and averages; `fast=True` reads it once and gave the
-same answers on all 420 cases we checked. Laya's `compile=True` path (needs Triton, Linux) was not measured.
+The default reads each input twice (given and reversed order) and averages; `fast=True` reads it once and matched the
+two-order answers on 419 of 420 cases we checked. Laya's `compile=True` path (needs Triton, Linux) was not measured.
 
 ## How it works
 
@@ -125,8 +128,9 @@ same answers on all 420 cases we checked. Laya's `compile=True` path (needs Trit
   positions too. So the order of options and questions carries no signal.
 - **Calibration:** a temperature per question type, after a contextual-calibration correction (the model's lean on a
   content-free input is subtracted), both chosen on held-out validation data.
-- **Training:** about 43,000 cases (89,000 questions) built from public datasets (topic, intent, sentiment, emotion,
-  NLI, QA, relevance, spam, phishing, toxicity, jailbreak, routing), recast as typed questions. Model card:
+- **Training:** about 53,000 cases (103,000 questions) built from public datasets (topic, intent, sentiment, emotion,
+  NLI, QA, relevance, spam, phishing, toxicity, jailbreak, routing, star ratings, long documents), recast as typed
+  questions. Model card:
   [docs/model-card.md](docs/model-card.md).
 
 ## Limitations
@@ -135,7 +139,9 @@ same answers on all 420 cases we checked. Laya's `compile=True` path (needs Trit
   Laya's multilingual checkpoint on XNLI (it leads on new app reviews in 16 countries and ties on MASSIVE).
 - `predict` cuts inputs longer than the window (2,048 tokens including the questions) and says so in
   `usage["truncated"]`; `predict_long` reads long documents in overlapping windows instead.
-- Score questions are the weakest type (45% exact on 1-to-5 star ratings).
+- Score questions are the weakest type (47 to 48% exact on 1-to-5 star ratings, off by 0.7 stars on average).
+- Long yes/no questions ("is X somewhere in this document?") give many false alarms on real long documents; see
+  [docs/results.md](docs/results.md) section 6.
 - Results come from one training run; single test sets vary by up to 8 points between training seeds.
 
 ## Status
