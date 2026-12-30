@@ -250,6 +250,8 @@ class Base:
             if null is not None:
                 z = z - self.alpha.get(r["type"], 0.0) * _lsm(np.asarray(null[j], float))
             t = self.temps[r["type"]] if calibrate else 1.0
+            if calibrate and r["type"] == "choice":        # format 2: the temperature may depend on the number of options
+                t *= (len(z) / 4) ** self.cfg.get("options_exponent", 0.0)
             if calibrate and r["type"] == "noul" and "yes_shift" in self.cfg:
                 c = self.cfg["yes_shift"]      # full long-text shift from c["tokens"] on, none below a third of that
                 a = min(1.0, max(0.0, (n_state - c["tokens"] / 3) / (c["tokens"] * 2 / 3)))
