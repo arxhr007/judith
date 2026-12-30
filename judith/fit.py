@@ -15,8 +15,9 @@ import json
 import numpy as np
 
 FORMAT = 1
-STRENGTHS = (0.0, 0.01, 0.1, 1.0, 10.0)      # how far a head may move the scores; 0: scale and offsets only
+STRENGTHS = (0.0, 0.1, 1.0, 10.0, 100.0)      # how far a head may move the scores; 0: scale and offsets only
 SIZE = 256                                     # directions kept of the vectors
+CLEAR = 1.5                                    # a head is used if its gain is this many standard errors above zero
 
 
 def signature(row):
@@ -183,7 +184,7 @@ def fit_question(lp, text, question, options, y, folds=5):
     gain = -lp[rows, y] - loss              # has to be clearly above what chance does with this many examples
     report = {"n": n, "options": K, "right_before": before["right"], "right_after": right,
               "log_loss_before": before["log_loss"], "log_loss_after": float(loss.mean()), "strength": strength,
-              "used": bool(gain.mean() > 1.5 * gain.std() / n ** 0.5 and right >= before["right"])}
+              "used": bool(gain.mean() > CLEAR * gain.std() / n ** 0.5 and right >= before["right"])}
     if not report["used"]:
         return None, report
     h.x, h.t = _train(every, strength), t
