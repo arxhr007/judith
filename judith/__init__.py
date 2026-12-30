@@ -11,10 +11,11 @@ and numpy only.
 """
 import os
 
+from .fit import load_heads
 from .router import Router, detect
 
 __version__ = "0.1.0"
-__all__ = ["Judith", "JudithOnnx", "Router", "detect", "load", "__version__"]
+__all__ = ["Judith", "JudithOnnx", "Router", "detect", "load", "load_heads", "__version__"]
 
 
 def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool = False, backend: str = "torch",

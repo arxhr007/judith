@@ -1,4 +1,5 @@
 """Unit tests that need no model weights (run in CI)."""
+import json
 import os
 import sys
 
@@ -125,8 +126,6 @@ def test_question_blocks_cannot_see_each_other():
 # ---------------------------------------------------------------- format 2, with a tiny untrained model
 def _tiny(tmp_path, encoder):
     """A random model of a few thousand weights in a folder judith.load can read (needs no download)."""
-    import json
-
     import torch
     from safetensors.torch import save_file
     from tokenizers import Tokenizer, models, pre_tokenizers
@@ -241,6 +240,65 @@ def test_half_precision_keeps_only_the_linear_layers_in_half(tiny):
     assert a["warm"]["noul"] == pytest.approx(b["warm"]["noul"], abs=0.02)
 
 
+def _labelled(n, seed):
+    """Texts whose right answers depend on a word: something a head can learn and an untrained model does not know."""
+    rng, out = np.random.default_rng(seed), []
+    for i in range(n):
+        c = i % 3
+        words = [f"w{100 + 7 * c}"] * 6 + [f"w{j}" for j in rng.integers(0, 90, 10)]
+        out.append((" ".join(rng.permutation(words)), Q2, {"colour": ("red", "blue", "green")[c], "warm": c == 0}))
+    return out
+
+
+def test_heads_learn_from_labelled_examples(tiny, tmp_path):
+    import judith
+    heads = tiny.fit(_labelled(120, 1))
+    said = {json.loads(s)[1]: r for s, r in heads.report.items()}
+    assert set(said) == {"w1 w2 w3", "is it red"} and all(r["used"] for r in said.values())
+    test = _labelled(60, 2)
+    out = [tiny.predict(t, q, heads=heads)["answers"] for t, q, _ in test]
+    assert np.mean([a["colour"]["choice"] == g["colour"] for a, (_, _, g) in zip(out, test)]) > 0.9
+    assert np.mean([a["warm"]["answer"] == g["warm"] for a, (_, _, g) in zip(out, test)]) > 0.9
+    assert out[0]["colour"]["fitted"] is True and "fitted" not in out[0]["level"]
+    assert out[0]["level"] == tiny.predict(test[0][0], Q2)["answers"]["level"]
+    # the order of the options and the ids do not matter; the wording does
+    turned = {"x": dict(Q2["colour"], criteria=dict(reversed(Q2["colour"]["criteria"].items()))), "level": Q2["level"],
+              "warm": dict(Q2["warm"], instructions="is it blue")}
+    b = tiny.predict(test[0][0], turned, heads=heads)["answers"]
+    for k, v in out[0]["colour"]["probabilities"].items():
+        assert b["x"]["probabilities"][k] == pytest.approx(v, abs=0.01)
+    assert "fitted" not in b["warm"]
+    # one window or the whole text, saved and loaded again
+    assert tiny.predict_long(test[0][0], Q2, heads=heads)["answers"]["colour"]["fitted"] is True
+    again = judith.load_heads(heads.save(tmp_path / "heads.npz"))
+    a = tiny.predict(test[1][0], Q2, heads=again)["answers"]["colour"]["probabilities"]
+    assert a == pytest.approx(out[1]["colour"]["probabilities"], abs=2e-3)
+    again.model = "another model"
+    with pytest.raises(ValueError):
+        tiny.predict("w1", Q2, heads=again)
+
+
+def test_a_head_is_not_used_when_there_is_nothing_to_learn():
+    from judith.fit import fit_question
+    used = 0
+    for seed in range(10):
+        rng = np.random.default_rng(seed)
+        n, y = 80, rng.integers(0, 3, 80)
+        z = rng.normal(size=(n, 3))
+        z[np.arange(n), y] += 1
+        p = np.exp(z) / np.exp(z).sum(1, keepdims=True)
+        head, r = fit_question(np.log(p), rng.normal(size=(n, 40)), rng.normal(size=(n, 40)), rng.normal(size=(n, 3, 40)), y)
+        used += r["used"]
+    assert used <= 2
+
+
+def test_fit_says_what_is_wrong(tiny):
+    with pytest.raises(ValueError):
+        tiny.fit([("w1", Q2, {"colour": "purple"})])
+    heads = tiny.fit([("w1", Q2, {"colour": "red"})] * 5)
+    assert not heads.heads and "fewer than" in str(heads)
+
+
 def test_format_2_long_text_whole_then_in_windows(tiny):
     whole = tiny.predict_long(_text(400, 4), Q2)
     assert whole["usage"]["windows"] == 1
@@ -266,3 +324,6 @@ def test_format_2_onnx_gives_the_same_answers(tiny):
         assert a["colour"]["probabilities"] == pytest.approx(b["colour"]["probabilities"], abs=1e-3)
         assert a["warm"]["noul"] == pytest.approx(b["warm"]["noul"], abs=1e-3)
         assert a["level"]["score"] == pytest.approx(b["level"]["score"], abs=1e-3)
+    heads = tiny.fit(_labelled(60, 3))          # fitted with PyTorch, used with ONNX
+    a, b = (m.predict(_text(30, 8), Q2, heads=heads)["answers"]["colour"] for m in (tiny, ox))
+    assert a["fitted"] and a["probabilities"] == pytest.approx(b["probabilities"], abs=2e-3)

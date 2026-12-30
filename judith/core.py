@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 from transformers import AutoConfig, AutoModel, AutoTokenizer
 
-from .layout import TYPE, Base, _lsm, _options, _softmax, batch_layout, split_logits  # noqa: F401
+from .layout import TYPE, Base, _lsm, _options, _softmax, batch_layout, split_logits, split_vectors  # noqa: F401
 
 
 class _Packed(nn.Module):
@@ -94,12 +94,16 @@ class Judith(Base):
                 for k in ("weight", "bias")} if self._half else ()
         from safetensors.torch import load_file
         state = load_file(os.path.join(path, "model.safetensors"), device=self.device)
-        model.load_state_dict({k: v.to(self._half if k in half else torch.float32) for k, v in state.items()}, assign=True)
+        for k in list(state):       # one after the other and always a copy: a tensor of the file keeps the whole file mapped
+            state[k] = state[k].to(self._half if k in half else torch.float32, copy=True)
+        model.load_state_dict(state, assign=True)
         self.model = model.eval().to(self.device)
         self._window = getattr(enc_cfg, "sliding_window", None) or enc_cfg.local_attention // 2
 
     @torch.no_grad()
-    def _forward(self, built, types):
+    def _forward(self, built, types, vectors=None):
+        """Logits per text, question and option. vectors: a list that gets, per text and question, the encoder's vectors
+        of the text, the question and its options (format 2)."""
         dev = self.device
         ids, pos, opt, qs, length = (torch.from_numpy(x).to(dev) for x in batch_layout(built, self.tok.pad_token_id))
         m = self.model
@@ -136,9 +140,11 @@ class Judith(Base):
         (qb, qa), (ob, oa) = (torch.from_numpy(np.array(x).T).to(dev) for x in (q_rows, o_rows))
         of = torch.from_numpy(np.repeat(np.arange(len(sizes)), sizes)).to(dev)
         text = torch.stack([h[b, x[5][0]:x[5][1]].mean(0) for b, x in enumerate(built)])
-        o, unit = h[ob, oa], nn.functional.normalize
-        u = unit(m.w_o(m.norm(o)) + m.w_q(m.norm(h[qb, qa]))[of], dim=-1)
+        q, o, unit = h[qb, qa], h[ob, oa], nn.functional.normalize
+        u = unit(m.w_o(m.norm(o)) + m.w_q(m.norm(q))[of], dim=-1)
         z = (u * unit(m.w_p(m.norm(text)), dim=-1)[ob]).sum(-1) / m.log_tau.exp() + m.cls_mlp(o).squeeze(-1)
+        if vectors is not None:
+            vectors += split_vectors(*(x.cpu().numpy() for x in (text, q, o)), built)
         return split_logits(z.cpu().numpy(), built)
 
     def export_onnx(self, out_dir: str = None) -> str:

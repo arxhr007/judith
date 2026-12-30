@@ -89,6 +89,18 @@ def split_logits(z, built):
     return out
 
 
+def split_vectors(text, question, option, built):
+    """[state][question] -> (vector of the text, of the question's marker, [options, size] of the options' markers)."""
+    out, q, k = [], 0, 0
+    for b, x in enumerate(built):
+        per = []
+        for spans in x[1]:
+            per.append((text[b], question[q], option[k:k + len(spans)]))
+            q, k = q + 1, k + len(spans)
+        out.append(per)
+    return out
+
+
 class Base:
     """Shared by every backend. Subclasses set self.tok, self._window and implement _forward."""
 
@@ -204,9 +216,9 @@ class Base:
         if part:
             yield part
 
-    def _raw(self, rows, states, batch_size, two_orders=True):
+    def _raw(self, rows, states, batch_size, two_orders=True, vectors=None):
         """Logits per state per question, averaged over the given and the reversed order (or the given order only).
-        states: texts, or lists of token ids (used by predict_long)."""
+        states: texts, or lists of token ids (used by predict_long). vectors: see _forward."""
         n, two_orders = len(rows), two_orders and self.format == 1
         given = (list(range(n)), [list(range(len(r["options"]))) for r in rows])
         rev = (given[0][::-1], [o[::-1] for o in given[1]])
@@ -217,7 +229,7 @@ class Base:
             acc = None
             for q_order, o_orders in ((given, rev) if two_orders else (given,)):
                 built = [self._build(rows, s, q_order, o_orders) for s in part]
-                z = self._forward(built, [types] * len(built))
+                z = self._forward(built, [types] * len(built), **({} if vectors is None else {"vectors": vectors}))
                 acc = z if acc is None else [[a + b for a, b in zip(x, y)] for x, y in zip(acc, z)]
             k = 2 if two_orders else 1
             res += [[a / k for a in x] for x in acc]
@@ -302,7 +314,7 @@ class Base:
     # ------------------------------------------------------------------ public API
     def predict_batch(self, states: List[Union[str, dict, list]], questions: Dict[str, Dict[str, Any]],
                       batch_size: int = 4, calibrate: bool = True, fast: bool = False,
-                      min_confidence: float = None, thresholds=None, escalate=None) -> List[Dict[str, Any]]:
+                      min_confidence: float = None, thresholds=None, escalate=None, heads=None) -> List[Dict[str, Any]]:
         """Answer the same questions for many states. Returns one result per state, in Laya's layout.
 
         fast=True (format 1 models) reads each state once (given order) instead of twice (given and reversed,
@@ -314,20 +326,27 @@ class Base:
         own); each answer then gets "decision": "accept", "verify" or "escalate".
         escalate: a function (state, question_id, question, answer) -> answer dict or None, called for answers whose
         decision is "escalate" (or, without thresholds, that abstain); its answer replaces Judith's, marked
-        "escalated": True, with Judith's own kept under "judith_answer"."""
+        "escalated": True, with Judith's own kept under "judith_answer".
+        heads: what model.fit learned from labelled examples; the questions it has a head for are answered with it and
+        marked "fitted": True."""
         thresholds = self._thresholds(thresholds)
+        vectors, calibrate = self._heads(heads), calibrate or heads is not None
         if not questions:
             return [{"model": "judith", "answers": {}, "usage": {"input_tokens": 0}} for _ in states]
         qids, rows, keys = self._prepare(questions)
         texts = [s if isinstance(s, str) else json.dumps(s, ensure_ascii=False) for s in states]
-        logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast)
+        logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast, vectors=vectors)
         null = self._null_logits(rows, calibrate)
         out = []
-        for zs, drop, text, state in zip(logits, dropped, texts, states):
+        for i, (zs, drop, text, state) in enumerate(zip(logits, dropped, texts, states)):
             n_state = len(self._toks(text))
-            ps = self._probs(zs, rows, null, calibrate, n_state - drop)
+            ps, fitted = self._probs(zs, rows, null, calibrate, n_state - drop), ()
+            if heads is not None:
+                ps, fitted = heads.apply(rows, ps, vectors[i])
             answers = {qid: self._answer(r, k, questions[qid], p, min_confidence)
                        for qid, r, k, p in zip(qids, rows, keys, ps)}
+            for j in fitted:
+                answers[qids[j]]["fitted"] = True
             if thresholds is not None or escalate is not None:
                 answers = self._decide(state, answers, questions, thresholds, escalate)
             out.append({"model": "judith", "answers": answers,
@@ -337,11 +356,11 @@ class Base:
 
     def predict(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                 calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
-                escalate=None) -> Dict[str, Any]:
+                escalate=None, heads=None) -> Dict[str, Any]:
         """Answer typed questions about one state: every question in one encoder pass (format 1 models: run in the
-        given and the reversed order and averaged; fast=True: given order only). thresholds / escalate: see
+        given and the reversed order and averaged; fast=True: given order only). thresholds / escalate / heads: see
         predict_batch."""
-        return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast,
+        return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast, heads=heads,
                                   min_confidence=min_confidence, thresholds=thresholds, escalate=escalate)[0]
 
     def _long_noul(self, p):
@@ -359,7 +378,7 @@ class Base:
     def predict_long(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                      window: int = None, stride: int = None, aggregate: str = "auto", batch_size: int = 4,
                      calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
-                     escalate=None) -> Dict[str, Any]:
+                     escalate=None, heads=None) -> Dict[str, Any]:
         """Answer questions about a long state. A format 2 model reads up to its context (16,384 tokens) in one piece,
         so this is the same as predict until a text is longer than that. Otherwise the state is read in overlapping
         windows (shared batches) and the answers are combined per question.
@@ -375,8 +394,9 @@ class Base:
         3/4 of the window.
         Each answer carries "window": the deciding window's index and token range, and the window count. Except for
         yes/no with "long_noul", the deciding window's confidence is not calibrated for the whole document.
-        thresholds / escalate: see predict_batch (escalate gets the whole state)."""
+        thresholds / escalate / heads: see predict_batch (escalate gets the whole state; heads answer per window)."""
         thresholds = self._thresholds(thresholds)
+        vectors, calibrate = self._heads(heads), calibrate or heads is not None
         if aggregate not in ("auto", "mean"):
             raise ValueError('aggregate must be "auto" or "mean"')
         if not questions:
@@ -393,9 +413,13 @@ class Base:
         if starts[-1] + window < len(ids):
             starts.append(len(ids) - window)
         spans = [(s, min(len(ids), s + window)) for s in starts]
-        logits, _ = self._raw(rows, [ids[a:b] for a, b in spans], batch_size, two_orders=not fast)
+        logits, _ = self._raw(rows, [ids[a:b] for a, b in spans], batch_size, two_orders=not fast, vectors=vectors)
         null = self._null_logits(rows, calibrate)
         per = [self._probs(zs, rows, null, calibrate, b - a) for zs, (a, b) in zip(logits, spans)]   # [window][question]
+        fitted = ()
+        if heads is not None:
+            per, fitted = zip(*(heads.apply(rows, ps, v) for ps, v in zip(per, vectors)))
+            fitted = fitted[0]
         answers = {}
         for j, (qid, r, k) in enumerate(zip(qids, rows, keys)):
             ps = np.array([w[j] for w in per])
@@ -410,6 +434,8 @@ class Base:
             a = self._answer(r, k, questions[qid], p, min_confidence)
             a["window"] = {"index": win, "token_start": spans[win][0], "token_end": spans[win][1],
                            "count": len(spans)}
+            if j in fitted:
+                a["fitted"] = True
             answers[qid] = a
         if thresholds is not None or escalate is not None:
             answers = self._decide(state, answers, questions, thresholds, escalate)
@@ -417,8 +443,60 @@ class Base:
                 "usage": {"state_tokens": len(ids), "windows": len(spans), "window_tokens": window,
                           "truncated": False}}
 
+    def _heads(self, heads):
+        """Checks that the heads belong to this model; returns the list the encoder's vectors go into (or None)."""
+        if heads is None:
+            return None
+        if heads.model != self._name():
+            raise ValueError(f"these heads were fitted on {heads.model}, this model is {self._name()}")
+        return []
+
+    def _name(self):
+        return f"{self.cfg.get('name', 'judith')} (format {self.format})"
+
+    def fit(self, examples, batch_size: int = 8, min_examples: int = 20):
+        """Learn from labelled examples in seconds, without training: a small head per question on top of this model's
+        vectors, kept only where cross-validation shows it answers better than the model alone (see judith/fit.py).
+
+        examples: [(state, questions, gold)] as for fit_thresholds; gold may leave questions out. From about 30 per
+        question on it can help, a few hundred are better. Returns judith.fit.Heads: print it for the measured gain,
+        pass it as heads= to the predict calls and to fit_thresholds, keep it with heads.save(path) and
+        judith.load_heads(path). Format 2 models only."""
+        from .fit import Heads, order, signature
+        if self.format == 1:
+            raise ValueError("fit needs a format 2 model")
+        groups, data = {}, {}
+        for state, questions, gold in examples:
+            text = state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)
+            groups.setdefault(json.dumps(questions, ensure_ascii=False), (questions, []))[1].append((text, gold))
+        for questions, items in groups.values():
+            qids, rows, keys = self._prepare(questions)
+            items.sort(key=lambda x: len(x[0]))                 # texts of similar length share a batch
+            for a in range(0, len(items), 256):
+                part, vectors = items[a:a + 256], []
+                logits, dropped = self._raw(rows, [t for t, _ in part], batch_size, vectors=vectors)
+                for (text, gold), zs, drop, vs in zip(part, logits, dropped, vectors):
+                    ps = self._probs(zs, rows, None, True, len(self._toks(text)) - drop)
+                    for qid, r, k, p, (text_v, question_v, option_v) in zip(qids, rows, keys, ps, vs):
+                        if qid in gold:
+                            o = order(r)
+                            right = int(np.flatnonzero(o == self._right(r, k, gold[qid]))[0])
+                            data.setdefault(signature(r), []).append((p[o], text_v, question_v, option_v[o], right))
+        return Heads.fitted(self._name(), data, min_examples)
+
+    @staticmethod
+    def _right(r, keys, gold):
+        """Index of the right option: the option key for choice, True/False for noul, the level number for score."""
+        if r["type"] == "noul" and isinstance(gold, (bool, np.bool_)):
+            return int(gold)
+        if r["type"] == "score" and not isinstance(gold, bool) and str(gold) in keys:
+            return keys.index(str(gold))
+        if r["type"] == "choice" and gold in keys:
+            return keys.index(gold)
+        raise ValueError(f"{gold!r} is not an answer to the {r['type']} question {r['ins']!r}")
+
     def fit_thresholds(self, examples, target_accuracy: float = 0.9, max_escalate_accuracy: float = 1 / 3,
-                       fast: bool = False, batch_size: int = 4) -> Dict[str, Dict[str, float]]:
+                       fast: bool = False, batch_size: int = 4, heads=None) -> Dict[str, Dict[str, float]]:
         """Fit accept / escalate cutoffs per question type on labelled examples like your traffic.
 
         examples: [(state, questions, gold)], gold = {question_id: right answer} (the option key for choice,
@@ -427,7 +505,7 @@ class Base:
         from .decide import fit_thresholds
         conf, right = {}, {}
         for state, questions, gold in examples:
-            out = self.predict_batch([state], questions, batch_size=batch_size, fast=fast)[0]["answers"]
+            out = self.predict_batch([state], questions, batch_size=batch_size, fast=fast, heads=heads)[0]["answers"]
             for qid, g in gold.items():
                 a = out[qid]
                 got = a.get("choice", a.get("answer", a.get("level")))

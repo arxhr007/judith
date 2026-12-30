@@ -106,7 +106,7 @@ class JudithOnnx(Base):
         x = (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + self._eps)
         return x * self._head[name + ".weight"] + self._head[name + ".bias"]
 
-    def _forward(self, built, types):
+    def _forward(self, built, types, vectors=None):
         from .layout import encoder_inputs, split_logits
         ids, pos, full, near = encoder_inputs(built, self.tok.pad_token_id, self._window)
         h = self._sess.run(None, {"ids": ids, "pos": pos, "full": full, "near": near})[0]
@@ -115,7 +115,10 @@ class JudithOnnx(Base):
                 return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
             z = []
             for b, (_, spans, _, _, qmarks, (s0, s1)) in enumerate(built):
-                v = unit(self._linear("w_p", self._norm("norm", h[b, s0:s1].mean(0))))
+                text = h[b, s0:s1].mean(0)
+                v = unit(self._linear("w_p", self._norm("norm", text)))
+                if vectors is not None:
+                    vectors.append([(text, h[b, q], h[b, [a for a, _ in o]]) for q, o in zip(qmarks, spans)])
                 for q, o_spans in zip(qmarks, spans):
                     o = h[b, [a for a, _ in o_spans]]
                     u = unit(self._linear("w_o", self._norm("norm", o)) + self._linear("w_q", self._norm("norm", h[b, q])))
