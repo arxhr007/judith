@@ -115,6 +115,31 @@ The rest is "verify" (choice 23% at 51% right, yes/no 15% at 53%, score 94% at 4
 default: the escalate cutoff is set so that at most 1 in 3 below it is right, and few answers are that unsure. Raise
 `escalate` if you want a larger share sent on.
 
+## Learning from labelled examples
+
+If you have answers to your own questions, the model can learn from them without training (format 2 models):
+
+```python
+examples = [("My card was charged twice", questions, {"team": "billing", "urgent": False}), ...]
+heads = model.fit(examples)            # seconds after the texts have been read once
+print(heads)                           # per question: right answers before and after, cross-validated
+out = model.predict(state, questions, heads=heads)
+out["answers"]["team"]["fitted"]       # True: answered with its head
+heads.save("routing.npz")              # later: heads = judith.load_heads("routing.npz")
+```
+
+Each question gets a small linear model on the vectors the frozen encoder computes for the text, the question and the
+options, added to the model's own scores. How far it may move them is chosen by five-fold cross-validation on your
+examples, and a question whose head is not clearly better than the model alone keeps the model's own answers; `print`
+says which. Other questions are not touched.
+
+- **How many examples:** it can help from about 30 per question on; a few hundred are better. An answer that never occurs in
+  the examples is hard to learn, so include every option.
+- **What a head belongs to:** the exact question (type, wording, options and their descriptions) and the model it was
+  fitted on. The order of a choice's options and the question's id do not matter. A changed wording is a new question and
+  goes to the model alone.
+- **Cutoffs:** `model.fit_thresholds(more_examples, heads=heads)`, on examples that were not used for `fit`.
+
 ## Long inputs
 
 The window is 2,048 tokens including the questions and options. `predict` cuts a longer state at the end and says so
