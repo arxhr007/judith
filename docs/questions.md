@@ -139,6 +139,8 @@ says which. Other questions are not touched.
 
 - **How many examples:** it can help from about 30 per question on; a few hundred are better. An answer that never occurs in
   the examples is hard to learn, so include every option.
+- **What to expect:** much where your labels follow rules the model cannot guess, little where they are noisy. Part of any gain is
+  simply learning which answers are common in your data, so compare with always giving the most frequent one.
 - **What a head belongs to:** the exact question (type, wording, options and their descriptions) and the model it was
   fitted on. The order of a choice's options and the question's id do not matter. A changed wording is a new question and
   goes to the model alone.
