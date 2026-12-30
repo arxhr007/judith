@@ -209,6 +209,22 @@ def test_format_2_masks_agree_on_both_backends(tiny):
     assert (full.numpy() == f).all() and (near.numpy() == n).all()
 
 
+def test_long_text_attention_gives_the_same_answers(tmp_path, monkeypatch):
+    """encoder.LongMasks computes only the windows of the window layers; the answers may not change."""
+    from judith import core
+    model, used = _tiny(tmp_path, "ultrabert"), []
+    real = core.masks
+    monkeypatch.setattr(core, "masks", lambda *a, **k: used.append(real(*a, **k)) or used[-1])
+    for lengths in ((3,), (120,), (560,), (30, 500, 290)):      # several lengths in one batch: padding
+        built = [model._build(model._prepare(Q2)[1], model._toks(_text(n, n)), None, None) for n in lengths]
+        z = {}
+        for limit in (10 ** 9, 1):
+            monkeypatch.setattr(core, "LONG", limit)
+            z[limit] = np.concatenate([x for case in model._forward(built, None) for x in case])
+        assert isinstance(used[-2], tuple) and type(used[-1]).__name__ == "LongMasks"
+        assert z[1] == pytest.approx(z[10 ** 9], abs=1e-4)
+
+
 def test_format_2_long_text_whole_then_in_windows(tiny):
     whole = tiny.predict_long(_text(400, 4), Q2)
     assert whole["usage"]["windows"] == 1

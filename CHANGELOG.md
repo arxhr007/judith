@@ -10,7 +10,8 @@
 - Calibration of format 2 models: one temperature per question type, for choices also by the number of options, and a
   shift for yes/no with separate values for short and long texts.
 - Two encoders: ModernBERT (any size) and UltraBERT; the UltraBERT code is part of the package, no code from a model
-  folder is run.
+  folder is run. On long texts its window layers compute only the window of each token (same answers; on our laptop GPU
+  1.4 times as fast at 4,000 tokens, 1.6 times at 6,000).
 - ONNX exports carry a format number too: exports made before this change must be made again
   (`judith export-onnx MODEL`).
 - Fixed: several yes/no questions in one call could get each other's answers. Question blocks share positions and every

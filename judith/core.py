@@ -35,14 +35,22 @@ class _Marked(nn.Module):
         self.cls_mlp = nn.Sequential(nn.Linear(d, 2 * d), nn.ReLU(), nn.Dropout(0.1), nn.Linear(2 * d, 1))
 
 
-def masks(pos, opt, qs, length, window):
-    """The attention masks of layout.encoder_inputs, worked out on the model's device."""
+LONG = 1500      # text tokens from which encoder.LongMasks is faster than full masks
+
+
+def masks(pos, opt, qs, length, window, long=False):
+    """The attention masks of layout.encoder_inputs, worked out on the model's device: (global, window), or for long
+    texts one encoder.LongMasks if the encoder knows it (long=True)."""
     n = pos.shape[1]
     h = int((qs >= 0).any(0).nonzero()[-1]) + 1
-    full = (torch.arange(n, device=pos.device)[None] < length[:, None])[:, None, :].repeat(1, n, 1)
     q, o, p = qs[:, :h].short(), opt[:, :h], pos.short() if n < 32_000 else pos
     qa, qb, oa, ob = q[:, :, None], q[:, None, :], o[:, :, None], o[:, None, :]
-    full[:, :h, :h] &= (qa < 0) | (qb < 0) | ((qa == qb) & ((oa == 0) | (ob == 0) | (oa == ob)))
+    rule = (qa < 0) | (qb < 0) | ((qa == qb) & ((oa == 0) | (ob == 0) | (oa == ob)))
+    if long and n - h >= LONG:
+        from .encoder import LongMasks
+        return LongMasks(rule, pos, length, window)
+    full = (torch.arange(n, device=pos.device)[None] < length[:, None])[:, None, :].repeat(1, n, 1)
+    full[:, :h, :h] &= rule
     near = (p[:, :, None] - p[:, None, :]).abs_() <= window
     near &= full
     return full[:, None], near[:, None]
@@ -83,9 +91,11 @@ class Judith(Base):
     def _forward(self, built, types):
         dev = self.device
         ids, pos, opt, qs, length = (torch.from_numpy(x).to(dev) for x in batch_layout(built, self.tok.pad_token_id))
-        full, near = masks(pos, opt, qs, length, self._window)
-        kw = {"attention_mask": {"full_attention": full, "sliding_attention": near}, "position_ids": pos}
         m = self.model
+        mask = masks(pos, opt, qs, length, self._window, long=type(m.enc).__name__ == "UltraEncoder")
+        if isinstance(mask, tuple):
+            mask = {"full_attention": mask[0], "sliding_attention": mask[1]}
+        kw = {"attention_mask": mask, "position_ids": pos}
         with torch.autocast("cuda" if dev.startswith("cuda") else "cpu", dtype=torch.bfloat16,
                             enabled=dev.startswith("cuda") or self.cpu_bf16):
             h = m.enc(input_ids=ids, **kw).last_hidden_state
