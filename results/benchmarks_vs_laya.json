@@ -575,13 +575,8 @@
    "n": 2000,
    "ours": {
     "n": 2000,
-    "accuracy": 0.463,
-    "macro_f1": 0.4076,
-    "ece": 0.0422,
-    "brier": 0.6442,
-    "nll": 1.1357,
-    "mean_confidence": 0.4764,
-    "acc_at_50_coverage": 0.568
+    "accuracy": 0.466,
+    "ece": 0.0824
    },
    "laya": {
     "n": 2000,
@@ -593,18 +588,15 @@
     "mean_confidence": 0.5362,
     "acc_at_50_coverage": 0.428
    },
-   "only_ours_right": 540,
-   "only_laya_right": 337,
-   "mcnemar_p": 7.326207362159051e-12,
+   "only_ours_right": 492,
+   "only_laya_right": 282,
+   "mcnemar_p": 4.0802331736869346e-14,
    "laya_committed_cpu_accuracy": null,
-   "n_clean": 2000,
-   "ours_clean_accuracy": 0.463,
-   "laya_clean_accuracy": 0.3615,
-   "ours_uncalibrated_accuracy": 0.4545
+   "note": "judith-v1 through the package on the raw text, question blocks kept apart; replaces 0.463 (see docs/results.md, Caveats)"
   }
  },
  "macro_accuracy": {
-  "ours": 0.7293315789473683,
+  "ours": 0.7294894736842106,
   "laya": 0.6831894736842103,
   "n_suites": 19
  },

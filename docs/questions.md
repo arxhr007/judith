@@ -121,7 +121,7 @@ The window is 2,048 tokens including the questions and options. `predict` cuts a
 in `usage["truncated"]` and `usage["state_tokens_dropped"]`. `predict_long` reads the whole state instead:
 
 ```python
-out = model.predict_long(long_report, questions)                 # 512-token windows, 3/4 overlap
+out = model.predict_long(long_report, questions)                 # 512-token windows, each overlapping the last by a quarter
 out["answers"]["phish"]["window"]   # {"index": 3, "token_start": 1152, "token_end": 1664, "count": 9}
 ```
 

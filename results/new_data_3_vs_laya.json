@@ -1,0 +1,191 @@
+{
+ "suites": {
+  "short3.arxiv_field": {
+   "n": 224,
+   "judith-v1": 0.8571428571428571,
+   "laya": 0.6875,
+   "judith_vs_laya_mcnemar": [
+    51,
+    13,
+    1.8809621564294015e-06
+   ]
+  },
+  "short3.github_issue_type": {
+   "n": 240,
+   "judith-v1": 0.5833333333333334,
+   "laya": 0.5458333333333333,
+   "judith_vs_laya_mcnemar": [
+    29,
+    20,
+    0.2528697301676033
+   ]
+  },
+  "short3.qa_topic": {
+   "n": 64,
+   "judith-v1": 0.796875,
+   "laya": 0.78125,
+   "judith_vs_laya_mcnemar": [
+    4,
+    3,
+    1.0
+   ]
+  },
+  "short3.answer_match": {
+   "n": 108,
+   "judith-v1": 0.6018518518518519,
+   "judith-v1_found": 0.5555555555555556,
+   "judith-v1_wrong_yes": 0.35185185185185186,
+   "laya": 0.6018518518518519,
+   "laya_found": 0.6666666666666666,
+   "laya_wrong_yes": 0.46296296296296297,
+   "judith_vs_laya_mcnemar": [
+    25,
+    25,
+    1.0
+   ]
+  },
+  "short3.app_review_stars": {
+   "n": 300,
+   "judith-v1": 0.49333333333333335,
+   "judith-v1_mean_error": 0.7133333333333334,
+   "laya": 0.25,
+   "laya_mean_error": 1.4766666666666666,
+   "judith_vs_laya_mcnemar": [
+    95,
+    22,
+    5.31440299094321e-12
+   ]
+  },
+  "short3.app_review_positive": {
+   "n": 240,
+   "judith-v1": 0.8416666666666667,
+   "judith-v1_found": 0.7333333333333333,
+   "judith-v1_wrong_yes": 0.05,
+   "laya": 0.5,
+   "laya_found": 0.0,
+   "laya_wrong_yes": 0.0,
+   "judith_vs_laya_mcnemar": [
+    88,
+    6,
+    8.807936656038951e-20
+   ]
+  },
+  "long3.arxiv": {
+   "n": 160,
+   "judith-v1": 0.59375,
+   "judith-v1_found": 0.8875,
+   "judith-v1_wrong_yes": 0.7,
+   "laya": 0.60625,
+   "laya_found": 1.0,
+   "laya_wrong_yes": 0.7875,
+   "judith_vs_laya_mcnemar": [
+    13,
+    15,
+    0.8505540192127228
+   ]
+  },
+  "long3.issues": {
+   "n": 160,
+   "judith-v1": 0.55,
+   "judith-v1_found": 0.9875,
+   "judith-v1_wrong_yes": 0.8875,
+   "laya": 0.525,
+   "laya_found": 0.9875,
+   "laya_wrong_yes": 0.9375,
+   "judith_vs_laya_mcnemar": [
+    8,
+    4,
+    0.3876953125
+   ]
+  },
+  "long3.reviews": {
+   "n": 160,
+   "judith-v1": 0.74375,
+   "judith-v1_found": 0.8375,
+   "judith-v1_wrong_yes": 0.35,
+   "laya": 0.575,
+   "laya_found": 0.375,
+   "laya_wrong_yes": 0.225,
+   "judith_vs_laya_mcnemar": [
+    40,
+    13,
+    0.0002685401188191605
+   ]
+  },
+  "long3.questions": {
+   "n": 160,
+   "judith-v1": 0.69375,
+   "judith-v1_found": 0.9625,
+   "judith-v1_wrong_yes": 0.575,
+   "laya": 0.625,
+   "laya_found": 0.6625,
+   "laya_wrong_yes": 0.4125,
+   "judith_vs_laya_mcnemar": [
+    28,
+    17,
+    0.1351564508456704
+   ]
+  },
+  "multi3.arxiv": {
+   "n": 672,
+   "judith-v1": 0.9270833333333334,
+   "judith-v1_found": 0.9776785714285714,
+   "judith-v1_wrong_yes": 0.09821428571428571,
+   "judith-v1_all_three_right": 0.7946428571428571,
+   "laya": 0.7589285714285714,
+   "laya_found": 0.9508928571428571,
+   "laya_wrong_yes": 0.33705357142857145,
+   "laya_all_three_right": 0.4330357142857143,
+   "judith_vs_laya_mcnemar": [
+    128,
+    15,
+    1.5494482693583842e-23
+   ]
+  },
+  "multi3.issues": {
+   "n": 720,
+   "judith-v1": 0.6819444444444445,
+   "judith-v1_found": 0.6958333333333333,
+   "judith-v1_wrong_yes": 0.325,
+   "judith-v1_all_three_right": 0.31666666666666665,
+   "laya": 0.5930555555555556,
+   "laya_found": 0.6583333333333333,
+   "laya_wrong_yes": 0.4395833333333333,
+   "laya_all_three_right": 0.1625,
+   "judith_vs_laya_mcnemar": [
+    150,
+    86,
+    3.7159361395713866e-05
+   ]
+  }
+ },
+ "mean": {
+  "short3": {
+   "judith-v1": 0.6957005070546738,
+   "laya": 0.5610725308641976,
+   "judith_vs_laya_mcnemar": [
+    292,
+    89,
+    2.4724163081815007e-26
+   ]
+  },
+  "long3": {
+   "judith-v1": 0.6453125000000001,
+   "laya": 0.5828125,
+   "judith_vs_laya_mcnemar": [
+    89,
+    49,
+    0.0008360058024357577
+   ]
+  },
+  "multi3": {
+   "judith-v1": 0.804513888888889,
+   "laya": 0.6759920634920635,
+   "judith_vs_laya_mcnemar": [
+    278,
+    101,
+    3.1118792763796846e-20
+   ]
+  }
+ }
+}

@@ -57,7 +57,7 @@ are public datasets that neither model was trained on; Judith's training data wa
 | Jailbreak detection (toxic-chat) | **76.5** | 70.8 | 0.02 | 0.136 | 0.259 |
 | Toxicity (toxic-chat) | **71.0** | 53.0 | <0.001 | 0.149 | 0.296 |
 | Model routing (domain) | **71.2** | 63.9 | <0.001 | 0.134 | 0.089 |
-| typed-decisions (2,000) | **46.3** | 36.1 | <0.001 | 0.042 | 0.175 |
+| typed-decisions (2,000; five questions per call) | **46.6** | 36.1 | <0.001 | 0.082 | 0.175 |
 | **Held-out sets neither model trained on** | | | | | |
 | IT tickets | 36.8 | 42.0 | 0.07 | 0.294 | 0.243 |
 | ATIS intent | **91.5** | 81.5 | <0.001 | 0.083 | 0.129 |
@@ -137,6 +137,37 @@ are harder than the long sets of section 5. Judith's errors there are mostly fal
 more of the documents without the hidden item. If a false yes costs you more than a miss, treat P(true) >= 0.75 as
 yes on long documents (on these sets that adds 2 points on average, with fewer items found).
 
+## 7. A third new-data test, with several questions per call (posted 2026-12-04 to 29)
+
+Built to judge a candidate for the next model, and locked before that candidate was trained. The candidate did better on
+long documents and worse elsewhere, so judith-v1 stays. This table is judith-v1's first and only scoring here, with the
+fix for several questions in one call. Items from the same kinds of sources, none scored before by either model and
+none overlapping judith-v1's training text; 14 new Stack Exchange sites. The long sets have 4 to 32 items per document
+and question wordings used nowhere in training. Yes is P(true) >= 0.5 for both models.
+
+| Test set (questions) | Task | Judith | Laya | Paired p |
+|---|---|---|---|---|
+| arXiv paper field (224) | choice, 8 fields | **85.7** | 68.8 | <0.001 |
+| GitHub issue type (240) | choice: bug / feature / question | 58.3 | 54.6 | 0.25 |
+| Stack Exchange topic (64) | choice | 79.7 | 78.1 | 1.0 |
+| Answer match, Stack Exchange (108) | yes/no | 60.2 | 60.2 | 1.0 |
+| App review stars (300) | score, 1 to 5 | **49.3** | 25.0 | <0.001 |
+| App review positive (240) | yes/no | **84.2** | 50.0 | <0.001 |
+| **Average of 6 short** | | **69.6** | 56.1 | <0.001 |
+| A paper of a given field among other abstracts (160) | yes/no, `predict_long` | 59.4 | 60.6 | 0.85 |
+| A bug report among other GitHub issues (160) | yes/no, `predict_long` | 55.0 | 52.5 | 0.39 |
+| A 1-star review among 4 and 5 star reviews (160) | yes/no, `predict_long` | **74.4** | 57.5 | <0.001 |
+| A question from one site among questions from others (160) | yes/no, `predict_long` | 69.4 | 62.5 | 0.14 |
+| **Average of 4 long** | | **64.5** | 58.3 | <0.001 |
+| arXiv abstract, three yes/no questions in one call (672) | "Is this paper about X?" | **92.7** | 75.9 | <0.001 |
+| GitHub issue, three yes/no questions in one call (720) | bug / feature / question | **68.2** | 59.3 | <0.001 |
+| **Average of 2 several-question sets** | | **80.5** | 67.6 | <0.001 |
+
+p for an average pools that group's questions; the last three rows treat the three questions of a call as independent,
+so their p is somewhat too small. On the long sets Judith finds 92% of the hidden items but also says yes on 63% of the
+documents without one (Laya: 76% and 59%). Wrong yes answers on long documents remain Judith's main weakness, worst on
+long issue threads (89%).
+
 ## Caveats
 
 - **One training run.** Single sets vary by 4 to 8 points between training seeds of the same recipe; the averages
@@ -146,14 +177,22 @@ yes on long documents (on these sets that adds 2 points on average, with fewer i
 - **Repeated looks.** Laya's benchmark sets were scored several times while Judith was developed (every choice was made
   on validation data, but repeated looks still make results slightly optimistic). The new-data test of section 1 has
   been scored twice (previous model, then judith-v1), and the cutoff report is a third look; in the newer test of
-  section 6 the short sets were scored once, the long sets twice.
-- **typed-decisions was measured before a fix.** Its cases ask five questions in one call, and judith-v1's layout then
-  let questions of equal length in one call mix up their answers (see the changelog). The 46.3 above is from before the
-  fix. Every other set here asks one question per case, which the fix does not change.
+  section 6 the short sets were scored once, the long sets twice. The test of section 7 was scored once.
+- **typed-decisions was corrected.** Its cases ask five questions in one call. An earlier version of this page gave
+  46.3, which was wrong for judith-v1 as you would run it, for two reasons: it was measured before question blocks were
+  kept apart (see the changelog), and our research script had put a computed summary line in front of 100 of the 400
+  texts, which neither the package nor Laya gets. The package on the raw text scores 45.0 before that fix and 46.6
+  after it. The fix helped its yes/no (57.2 to 65.5) and score questions (35.3 to 38.9) and hurt its choice questions
+  (45.8 to 38.0). On 3,245 validation questions asked several per call it helped every type (79.3 to 81.6 overall), so
+  it stays. No other set on this page had the summary line, and all others except the several-question sets of section 7
+  ask one question per case, which the fix does not change.
+- **Several questions per call cost a little accuracy.** The same validation questions asked one per call: 82.4,
+  against 81.6 together.
 - **Request routing** carries much of the held-out lead; without it the held-out average is a tie, 74.6 vs 74.6.
 - **Labels from sources** carry some noise (a feed can file a story under an odd section); it is the same for both.
 - **English only.** Laya also ships a multilingual checkpoint; no multilingual comparison has been made.
 
 Raw numbers: [`results/final_vs_laya.json`](../results/final_vs_laya.json) (section 1),
 [`results/benchmarks_vs_laya.json`](../results/benchmarks_vs_laya.json) (section 2),
-[`results/new_data_2_vs_laya.json`](../results/new_data_2_vs_laya.json) (section 6).
+[`results/new_data_2_vs_laya.json`](../results/new_data_2_vs_laya.json) (section 6),
+[`results/new_data_3_vs_laya.json`](../results/new_data_3_vs_laya.json) (section 7).

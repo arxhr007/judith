@@ -92,6 +92,9 @@ issue labels, Stack Exchange site, the reviewer's star rating). The test design 
 
 A second test of the same kind, mostly from items posted on 2026-12-28 and 29: 76.2 vs 60.2 on six sets, 60.8 vs 55.0
 on three long-document sets (first scoring of each).
+A third one, on items neither model had been scored on: 69.6 vs 56.1 on six short sets, 64.5 vs 58.3 on four long ones,
+and 80.5 vs 67.6 with three yes/no questions in one call. On long documents Judith still says yes too often when the
+answer is no (63% of those documents, Laya 59%).
 
 \* Laya answers "no" to almost every yes/no question on these reviews; asked as a choice (negative / positive) it gets
 95% on a sample. That gap is Laya's yes/no format failing on this input, not a lack of sentiment ability.
@@ -124,7 +127,8 @@ two-order answers on 419 of 420 cases we checked. Laya's `compile=True` path (ne
   [`tasksource/ModernBERT-large-nli`](https://huggingface.co/tasksource/ModernBERT-large-nli).
 - **One pass per state:** every question and all of its options go into one sequence with the state. Each option is
   scored from the mean of its own tokens, plus a learned embedding for the question type. Questions do not see each
-  other, so each is answered as if asked alone (up to small differences, since the state sees them all).
+  other, so each is answered as if asked alone (up to small differences, since the state sees them all). Asking
+  one question per call is slightly more accurate (82.4 vs 81.6 on validation) and slower.
 - **Order-blind layout:** options of a question share position ids and cannot see each other; question blocks share
   positions too. So the order of options and questions carries no signal.
 - **Calibration:** a temperature per question type, after a contextual-calibration correction (the model's lean on a
