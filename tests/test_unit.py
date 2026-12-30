@@ -103,7 +103,7 @@ class _Tok:
 def test_question_blocks_cannot_see_each_other():
     from judith.layout import encoder_inputs
     m = Base.__new__(Base)
-    m.tok, m.max_len, m._cache = _Tok(), 200, {}
+    m.tok, m.max_len, m._cache, m.format = _Tok(), 200, {}, 1
     rows = [{"type": "noul", "ins": q, "options": ["false", "true"]} for q in ("is it red", "is it blue")]
     ids, spans, layout, _ = m._build(rows, list(range(50, 60)), [0, 1], [[0, 1]] * 2)
     pos, opt, block = layout
@@ -120,3 +120,117 @@ def test_question_blocks_cannot_see_each_other():
         assert see[np.ix_(mine, text)].all()                               # options read their own question
         (a, b), (c, d) = spans[i]
         assert not see[a:b, c:d].any()                                     # and not each other
+
+
+# ---------------------------------------------------------------- format 2, with a tiny untrained model
+def _tiny(tmp_path, encoder):
+    """A random model of a few thousand weights in a folder judith.load can read (needs no download)."""
+    import json
+
+    import torch
+    from safetensors.torch import save_file
+    from tokenizers import Tokenizer, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast
+
+    from judith.core import _Marked
+    words = [f"w{i}" for i in range(200)] + "no yes level of 0 1 2 : red blue green is it the".split()
+    vocab = {w: i for i, w in enumerate(["[PAD]", "[CLS]", "[SEP]", "[MASK]", "[UNK]"] + words)}
+    t = Tokenizer(models.WordLevel(vocab, unk_token="[UNK]"))
+    t.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok = PreTrainedTokenizerFast(tokenizer_object=t, pad_token="[PAD]", bos_token="[CLS]", eos_token="[SEP]",
+                                  cls_token="[CLS]", sep_token="[SEP]", mask_token="[MASK]", unk_token="[UNK]")
+    n, d = len(tok), 32
+    marks = {k: n + i for i, k in enumerate(("[Q]", "[O]", "[SEP_SCHEMA]", "[SEG_user]"))}
+    torch.manual_seed(0)
+    os.makedirs(tmp_path / "encoder")
+    if encoder == "ultrabert":
+        from judith.encoder import UltraEncoder
+        cfg = dict(model_type="ultrabert", vocab_size=n + 4, hidden_size=d, num_hidden_layers=3, num_attention_heads=2,
+                   num_key_value_heads=2, head_dim=16, intermediate_size=48, hidden_act="silu", attention_bias=False,
+                   mlp_bias=False, rms_norm_eps=1e-6, attention_windows=[8, 8, None], rope_theta=[1e4, 1e4, 1e5])
+        json.dump(cfg, open(tmp_path / "encoder" / "config.json", "w"))
+        enc = UltraEncoder(cfg)
+    else:
+        from transformers import AutoModel, ModernBertConfig
+        c = ModernBertConfig(vocab_size=n + 4, hidden_size=d, num_hidden_layers=3, num_attention_heads=2,
+                             intermediate_size=48, local_attention=16, pad_token_id=0, bos_token_id=1, eos_token_id=2,
+                             cls_token_id=1, sep_token_id=2)
+        c.save_pretrained(tmp_path / "encoder")
+        enc = AutoModel.from_config(c)
+    save_file({k: v.contiguous() for k, v in _Marked(enc, d, 16).state_dict().items()}, tmp_path / "model.safetensors")
+    tok.save_pretrained(tmp_path / "tokenizer")
+    json.dump({"format_version": 2, "max_len": 600, "markers": marks, "projection": 16,
+               "temperatures": {"choice": 1.5, "noul": 1.2, "score": 1.0},
+               "yes_shift": {"short": 0.1, "long": -0.4, "tokens": 90}},
+              open(tmp_path / "judith.json", "w"))
+    import judith
+    return judith.load(str(tmp_path), device="cpu")
+
+
+Q2 = {"colour": {"type": "choice", "instructions": "w1 w2 w3",
+                 "criteria": {"red": "w4 w5", "blue": "", "green": "w6 w7 w8 w9"}},
+      "warm": {"type": "noul", "instructions": "is it red"},
+      "level": {"type": "score", "instructions": "w10 w11", "criteria": ["w12", "w13 w14", "w15"]}}
+
+
+def _text(n, seed):
+    return " ".join(f"w{i}" for i in np.random.default_rng(seed).integers(0, 200, n))
+
+
+@pytest.fixture(params=["ultrabert", "modernbert"])
+def tiny(request, tmp_path):
+    return _tiny(tmp_path, request.param)
+
+
+def test_format_2_order_and_company_do_not_matter(tiny):
+    text = _text(120, 1)
+    a = tiny.predict(text, Q2)["answers"]
+    turned = {q: dict(d) for q, d in reversed(Q2.items())}
+    turned["colour"]["criteria"] = dict(reversed(Q2["colour"]["criteria"].items()))
+    b = tiny.predict(text, turned)["answers"]
+    for k, v in a["colour"]["probabilities"].items():
+        assert b["colour"]["probabilities"][k] == pytest.approx(v, abs=2e-3)
+    assert a["warm"]["noul"] == pytest.approx(b["warm"]["noul"], abs=2e-3)
+    batch = tiny.predict_batch([_text(5, 2), text, _text(300, 3)], Q2)[1]["answers"]
+    assert batch["warm"]["noul"] == pytest.approx(a["warm"]["noul"], abs=2e-3)
+    assert batch["level"]["score"] == pytest.approx(a["level"]["score"], abs=4e-3)
+
+
+def test_format_2_masks_agree_on_both_backends(tiny):
+    import torch
+
+    from judith.core import masks
+    from judith.layout import batch_layout, encoder_inputs
+    _, rows, _ = tiny._prepare(Q2)
+    built = [tiny._build(rows, tiny._toks(_text(n, n)), None, None) for n in (3, 40, 200)]
+    _, pos, opt, qs, length = (torch.from_numpy(x) for x in batch_layout(built, 0))
+    full, near = masks(pos, opt, qs, length, 8)
+    _, _, f, n = encoder_inputs(built, 0, 8)
+    assert (full.numpy() == f).all() and (near.numpy() == n).all()
+
+
+def test_format_2_long_text_whole_then_in_windows(tiny):
+    whole = tiny.predict_long(_text(400, 4), Q2)
+    assert whole["usage"]["windows"] == 1
+    assert whole["answers"]["warm"]["noul"] == tiny.predict(_text(400, 4), Q2)["answers"]["warm"]["noul"]
+    assert tiny.predict_long(_text(1500, 5), Q2)["usage"]["windows"] > 1
+    assert tiny.predict(_text(1500, 5), Q2)["usage"]["truncated"] is True
+
+
+def test_format_2_yes_shift_grows_with_length(tiny):
+    rows = [{"type": "noul"}]
+    p = [tiny._probs([[0.0, 0.0]], rows, None, True, n)[0][1] for n in (0, 30, 60, 90, 5000)]
+    assert np.allclose(np.log(p) - np.log(1 - np.array(p)), [0.1, 0.1, -0.15, -0.4, -0.4])
+
+
+def test_format_2_onnx_gives_the_same_answers(tiny):
+    pytest.importorskip("onnx")
+    pytest.importorskip("onnxruntime")
+    import judith
+    tiny.export_onnx()
+    ox = judith.load(tiny.path, backend="onnx")
+    for text in (_text(4, 6), _text(250, 7)):
+        a, b = tiny.predict(text, Q2)["answers"], ox.predict(text, Q2)["answers"]
+        assert a["colour"]["probabilities"] == pytest.approx(b["colour"]["probabilities"], abs=1e-3)
+        assert a["warm"]["noul"] == pytest.approx(b["warm"]["noul"], abs=1e-3)
+        assert a["level"]["score"] == pytest.approx(b["level"]["score"], abs=1e-3)

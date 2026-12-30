@@ -17,7 +17,7 @@ import numpy as np
 
 from .layout import Base
 
-ONNX_FORMAT = 1
+ONNX_FORMAT = 2
 _erf = np.vectorize(math.erf, otypes=[np.float32])
 
 
@@ -39,7 +39,7 @@ def export(model, out_dir):
                             attention_mask={"full_attention": full, "sliding_attention": near}).last_hidden_state
 
     n = 64
-    args = (torch.randint(5, 1000, (2, n)), torch.arange(n).repeat(2, 1),
+    args = (torch.randint(5, min(1000, enc.config.vocab_size), (2, n)), torch.arange(n).repeat(2, 1),
             torch.ones(2, 1, n, n, dtype=torch.bool), torch.ones(2, 1, n, n, dtype=torch.bool))
     with torch.no_grad():
         torch.onnx.export(_Enc().eval(), args, os.path.join(out_dir, "encoder.onnx"), dynamo=False, opset_version=17,
@@ -47,15 +47,14 @@ def export(model, out_dir):
                           dynamic_axes={"ids": {0: "batch", 1: "len"}, "pos": {0: "batch", 1: "len"},
                                         "full": {0: "batch", 2: "len", 3: "len"},
                                         "near": {0: "batch", 2: "len", 3: "len"}, "hidden": {0: "batch", 1: "len"}})
-    sc = model.model.scorer
-    np.savez(os.path.join(out_dir, "head.npz"),
-             type_emb=model.model.type_emb.weight.detach().float().numpy(),
-             ln_w=sc[0].weight.detach().float().numpy(), ln_b=sc[0].bias.detach().float().numpy(),
-             w1=sc[1].weight.detach().float().numpy(), b1=sc[1].bias.detach().float().numpy(),
-             w2=sc[3].weight.detach().float().numpy(), b2=sc[3].bias.detach().float().numpy())
+    m = model.model
+    ln = m.norm if model.format == 2 else m.scorer[0]
+    head = {n: p.detach().float().numpy() for n, p in m.named_parameters() if not n.startswith("enc.")}
+    np.savez(os.path.join(out_dir, "head.npz"), **head)
     t = model.tok
-    json.dump({"onnx_format": ONNX_FORMAT, "window": int(model._window), "ln_eps": float(sc[0].eps),
-               "cls": t.cls_token_id, "sep": t.sep_token_id, "mask": t.mask_token_id, "pad": t.pad_token_id},
+    json.dump({"onnx_format": ONNX_FORMAT, "window": int(model._window), "ln_eps": float(ln.eps),
+               "cls": t.cls_token_id, "sep": t.sep_token_id, "mask": t.mask_token_id, "pad": t.pad_token_id,
+               "bos": t.bos_token_id, "eos": t.eos_token_id},
               open(os.path.join(out_dir, "meta.json"), "w"), indent=1)
     return out_dir
 
@@ -70,6 +69,7 @@ class _Tok:
         self._t.no_padding()
         self.cls_token_id, self.sep_token_id = meta["cls"], meta["sep"]
         self.mask_token_id, self.pad_token_id = meta["mask"], meta["pad"]
+        self.bos_token_id, self.eos_token_id = meta["bos"], meta["eos"]
 
     def __call__(self, text, add_special_tokens=False):
         return {"input_ids": self._t.encode(text, add_special_tokens=add_special_tokens).ids}
@@ -88,7 +88,8 @@ class JudithOnnx(Base):
                                     "or `judith export-onnx MODEL` first")
         meta = json.load(open(os.path.join(d, "meta.json"), encoding="utf8"))
         if meta.get("onnx_format") != ONNX_FORMAT:
-            raise ValueError(f"ONNX export has format {meta.get('onnx_format')}, this package reads {ONNX_FORMAT}")
+            raise ValueError(f"ONNX export has format {meta.get('onnx_format')}, this package reads {ONNX_FORMAT}: "
+                             "export the model again")
         self.tok = _Tok(os.path.join(path, "tokenizer"), meta)
         self._window, self._eps = meta["window"], meta["ln_eps"]
         self._head = dict(np.load(os.path.join(d, "head.npz")))
@@ -98,23 +99,36 @@ class JudithOnnx(Base):
             so.intra_op_num_threads = threads
         self._sess = ort.InferenceSession(os.path.join(d, "encoder.onnx"), so, providers=["CPUExecutionProvider"])
 
-    def _score(self, reps):
-        h = self._head
-        x = (reps - reps.mean(-1, keepdims=True)) / np.sqrt(reps.var(-1, keepdims=True) + self._eps)
-        x = x * h["ln_w"] + h["ln_b"]
-        x = x @ h["w1"].T + h["b1"]
-        x = 0.5 * x * (1.0 + _erf(x / math.sqrt(2.0)))
-        return (x @ h["w2"].T + h["b2"])[:, 0]
+    def _linear(self, name, x):
+        return x @ self._head[name + ".weight"].T + self._head[name + ".bias"]
+
+    def _norm(self, name, x):
+        x = (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + self._eps)
+        return x * self._head[name + ".weight"] + self._head[name + ".bias"]
 
     def _forward(self, built, types):
         from .layout import encoder_inputs, split_logits
         ids, pos, full, near = encoder_inputs(built, self.tok.pad_token_id, self._window)
         h = self._sess.run(None, {"ids": ids, "pos": pos, "full": full, "near": near})[0]
+        if self.format == 2:
+            def unit(x):
+                return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
+            z = []
+            for b, (_, spans, _, _, qmarks, (s0, s1)) in enumerate(built):
+                v = unit(self._linear("w_p", self._norm("norm", h[b, s0:s1].mean(0))))
+                for q, o_spans in zip(qmarks, spans):
+                    o = h[b, [a for a, _ in o_spans]]
+                    u = unit(self._linear("w_o", self._norm("norm", o)) + self._linear("w_q", self._norm("norm", h[b, q])))
+                    z.append(u @ v / np.exp(self._head["log_tau"])
+                             + self._linear("cls_mlp.3", np.maximum(self._linear("cls_mlp.0", o), 0))[:, 0])
+            return split_logits(np.concatenate(z), built)
         pooled, owner = [], []
-        for b, ((_, sp, _, _), ty) in enumerate(zip(built, types)):
-            for d_spans, t in zip(sp, ty):
+        for b, (x, ty) in enumerate(zip(built, types)):
+            for d_spans, t in zip(x[1], ty):
                 for a, e in d_spans:
                     pooled.append(h[b, a:e].mean(0))
                     owner.append(t)
-        reps = np.stack(pooled).astype(np.float32) + self._head["type_emb"][owner]
-        return split_logits(self._score(reps), built)
+        x = np.stack(pooled).astype(np.float32) + self._head["type_emb.weight"][owner]
+        x = self._linear("scorer.1", self._norm("scorer.0", x))
+        x = 0.5 * x * (1.0 + _erf(x / math.sqrt(2.0)))
+        return split_logits(self._linear("scorer.3", x)[:, 0], built)

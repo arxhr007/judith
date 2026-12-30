@@ -12,7 +12,7 @@ import torch
 import torch.nn as nn
 from transformers import AutoConfig, AutoModel, AutoTokenizer
 
-from .layout import FORMAT_VERSION, TYPE, Base, _lsm, _options, _softmax, encoder_inputs, split_logits  # noqa: F401
+from .layout import TYPE, Base, _lsm, _options, _softmax, batch_layout, split_logits  # noqa: F401
 
 
 class _Packed(nn.Module):
@@ -22,6 +22,30 @@ class _Packed(nn.Module):
         d = enc_config.hidden_size
         self.type_emb = nn.Embedding(3, d)
         self.scorer = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.GELU(), nn.Linear(d, 1))
+
+
+class _Marked(nn.Module):
+    """Format 2: an option's score = cosine(option marker + question marker, mean of the state) / tau + MLP(marker)."""
+
+    def __init__(self, enc, d, proj):
+        super().__init__()
+        self.enc, self.norm = enc, nn.LayerNorm(d)
+        self.w_o, self.w_q, self.w_p = nn.Linear(d, proj), nn.Linear(d, proj), nn.Linear(d, proj)
+        self.log_tau = nn.Parameter(torch.zeros(()))
+        self.cls_mlp = nn.Sequential(nn.Linear(d, 2 * d), nn.ReLU(), nn.Dropout(0.1), nn.Linear(2 * d, 1))
+
+
+def masks(pos, opt, qs, length, window):
+    """The attention masks of layout.encoder_inputs, worked out on the model's device."""
+    n = pos.shape[1]
+    h = int((qs >= 0).any(0).nonzero()[-1]) + 1
+    full = (torch.arange(n, device=pos.device)[None] < length[:, None])[:, None, :].repeat(1, n, 1)
+    q, o, p = qs[:, :h].short(), opt[:, :h], pos.short() if n < 32_000 else pos
+    qa, qb, oa, ob = q[:, :, None], q[:, None, :], o[:, :, None], o[:, None, :]
+    full[:, :h, :h] &= (qa < 0) | (qb < 0) | ((qa == qb) & ((oa == 0) | (ob == 0) | (oa == ob)))
+    near = (p[:, :, None] - p[:, None, :]).abs_() <= window
+    near &= full
+    return full[:, None], near[:, None]
 
 
 class Judith(Base):
@@ -34,8 +58,19 @@ class Judith(Base):
             raise ValueError("int8 quantization is not offered: in our check it changed 17% of answers")
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tok = AutoTokenizer.from_pretrained(os.path.join(path, "tokenizer"))
-        enc_cfg = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
-        model = _Packed(enc_cfg)
+        if self.format == 1:
+            enc_cfg = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
+            model = _Packed(enc_cfg)
+        else:
+            raw = json.load(open(os.path.join(path, "encoder", "config.json"), encoding="utf8"))
+            if raw.get("model_type") == "ultrabert":
+                from .encoder import UltraEncoder
+                enc = UltraEncoder(raw)
+            else:
+                enc = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
+                enc = AutoModel.from_config(enc, dtype=torch.float32)
+            enc_cfg = enc.config
+            model = _Marked(enc, enc_cfg.hidden_size, self.cfg["projection"])
         from safetensors.torch import load_file
         state = load_file(os.path.join(path, "model.safetensors"))
         model.load_state_dict({k: v.float() for k, v in state.items()})
@@ -47,21 +82,30 @@ class Judith(Base):
     @torch.no_grad()
     def _forward(self, built, types):
         dev = self.device
-        ids, pos, full, near = (torch.from_numpy(x).to(dev) for x in
-                                encoder_inputs(built, self.tok.pad_token_id, self._window))
+        ids, pos, opt, qs, length = (torch.from_numpy(x).to(dev) for x in batch_layout(built, self.tok.pad_token_id))
+        full, near = masks(pos, opt, qs, length, self._window)
         kw = {"attention_mask": {"full_attention": full, "sliding_attention": near}, "position_ids": pos}
+        m = self.model
         with torch.autocast("cuda" if dev.startswith("cuda") else "cpu", dtype=torch.bfloat16,
                             enabled=dev.startswith("cuda") or self.cpu_bf16):
-            h = self.model.enc(input_ids=ids, **kw).last_hidden_state
-            pooled, owner = [], []
-            for b, ((_, sp, _, _), ty) in enumerate(zip(built, types)):
-                for d_spans, t in zip(sp, ty):
-                    for a, e in d_spans:
-                        pooled.append(h[b, a:e].mean(0))
-                        owner.append(t)
-            reps = torch.stack(pooled) + self.model.type_emb(torch.tensor(owner, device=dev))
-            z = self.model.scorer(reps).squeeze(-1).float().cpu().numpy()
-        return split_logits(z, built)
+            h = m.enc(input_ids=ids, **kw).last_hidden_state
+            if self.format == 1:
+                pooled, owner = [], []
+                for b, (x, ty) in enumerate(zip(built, types)):
+                    for d_spans, t in zip(x[1], ty):
+                        for a, e in d_spans:
+                            pooled.append(h[b, a:e].mean(0))
+                            owner.append(t)
+                reps = torch.stack(pooled) + m.type_emb(torch.tensor(owner, device=dev))
+                return split_logits(m.scorer(reps).squeeze(-1).float().cpu().numpy(), built)
+        h, z = h.float(), []
+        for b, (_, spans, _, _, qmarks, (s0, s1)) in enumerate(built):
+            v = nn.functional.normalize(m.w_p(m.norm(h[b, s0:s1].mean(0))), dim=-1)
+            for q, o_spans in zip(qmarks, spans):
+                o = h[b, [a for a, _ in o_spans]]
+                u = nn.functional.normalize(m.w_o(m.norm(o)) + m.w_q(m.norm(h[b, q])), dim=-1)
+                z.append(u @ v / m.log_tau.exp() + m.cls_mlp(o).squeeze(-1))
+        return split_logits(torch.cat(z).cpu().numpy(), built)
 
     def export_onnx(self, out_dir: str = None) -> str:
         """Write the encoder as ONNX (fp32) and the small scoring head as numpy arrays into out_dir (default:

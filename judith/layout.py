@@ -1,13 +1,22 @@
 """The parts of Judith that need no deep-learning framework: question options, the packed input layout,
-calibration, answers and the public predict calls. A backend (PyTorch in core.py, ONNX Runtime in onnx.py) supplies
-the tokenizer, the window size and _forward(built, types) -> logits per state per question per option."""
+calibration, answers and the public predict calls. A backend (PyTorch in core.py, ONNX Runtime in onnx_backend.py)
+supplies the tokenizer, the window size and _forward(built, types) -> logits per state per question per option.
+
+Two model formats (judith.json, "format_version"). In both, the options of a question share positions and cannot see
+each other, and neither can the questions of a call, so their order does not matter.
+  1  [CLS] type question: text  [MASK] option ... [SEP]  state [SEP]
+     An option's score comes from the mean of its tokens. Texts up to 2,048 tokens; longer ones in windows.
+  2  [BOS] [Q] text  [O] option ... [SEP_SCHEMA]  [SEG_user] state [EOS]
+     An option's score comes from its marker, compared with the question's marker and the state (the readout of
+     vela3.1-fast). Texts up to 16,384 tokens are read in one piece."""
 import json
 from typing import Any, Dict, List, Union
 
 import numpy as np
 
 TYPE = {"choice": 0, "noul": 1, "score": 2}
-FORMAT_VERSION = 1
+FORMATS = (1, 2)
+BATCH_TOKENS = 16_384
 
 
 def _lsm(z):
@@ -37,34 +46,43 @@ def _options(q):
     raise ValueError(f"unknown question type {kind!r}; use choice, noul or score")
 
 
+def batch_layout(built, pad_id):
+    """The packed sequences as padded arrays [batch, length]: ids, position ids, option number (0 = none), question
+    slot (-1 = state), and the lengths."""
+    n, B = max(len(b[0]) for b in built), len(built)
+    ids = np.full((B, n), pad_id, dtype=np.int64)
+    pos, opt, qs = np.zeros((B, n), np.int64), np.zeros((B, n), np.int64), np.full((B, n), -1, np.int64)
+    for i, b in enumerate(built):
+        m = len(b[0])
+        ids[i, :m], (pos[i, :m], opt[i, :m], qs[i, :m]) = b[0], b[2]
+    return ids, pos, opt, qs, np.array([len(b[0]) for b in built])
+
+
 def encoder_inputs(built, pad_id, window):
     """Batch the packed sequences: ids, position ids, and the two attention masks (bool [B, 1, n, n]): options of
     one question do not see each other, and a question's block (its text and options) does not see the other questions'
     blocks. Blocks share positions, so without that wall two yes/no questions of equal length are indistinguishable.
-    The sliding mask also keeps |position distance| <= window."""
-    n, B = max(len(b[0]) for b in built), len(built)
-    ids = np.full((B, n), pad_id, dtype=np.int64)
-    mask = np.zeros((B, n), dtype=bool)
-    pos = np.zeros((B, n), dtype=np.int64)
-    opt = np.zeros((B, n), dtype=np.int64)
-    qs = np.full((B, n), -1, dtype=np.int64)
-    for i, (s, _, lay, _) in enumerate(built):
-        ids[i, :len(s)], mask[i, :len(s)] = s, True
-        pos[i, :len(s)], opt[i, :len(s)], qs[i, :len(s)] = lay
-    other = (opt[:, :, None] > 0) & (opt[:, None, :] > 0) & (opt[:, :, None] != opt[:, None, :]) \
-        & (qs[:, :, None] == qs[:, None, :])
-    wall = (qs[:, :, None] >= 0) & (qs[:, None, :] >= 0) & (qs[:, :, None] != qs[:, None, :])
-    full = mask[:, None, :] & ~other & ~wall
-    near = np.abs(pos[:, :, None] - pos[:, None, :]) <= window
-    return ids, pos, full[:, None], (full & near)[:, None]
+    The sliding mask also keeps |position distance| <= window. Only the questions, which come first, are restricted
+    among each other, so the pairwise rule is worked out for that part alone (a long state would make it gigabytes)."""
+    ids, pos, opt, qs, length = batch_layout(built, pad_id)
+    n = ids.shape[1]
+    h = int(np.flatnonzero((qs >= 0).any(0))[-1]) + 1
+    full = np.repeat((np.arange(n)[None] < length[:, None])[:, None, :], n, axis=1)
+    q, o = qs[:, :h].astype(np.int16), opt[:, :h].astype(np.int32)
+    qa, qb, oa, ob = q[:, :, None], q[:, None, :], o[:, :, None], o[:, None, :]
+    full[:, :h, :h] &= (qa < 0) | (qb < 0) | ((qa == qb) & ((oa == 0) | (ob == 0) | (oa == ob)))
+    p = pos.astype(np.int16 if n < 32_000 else np.int32)
+    near = np.abs(p[:, :, None] - p[:, None, :]) <= window
+    near &= full
+    return ids, pos, full[:, None], near[:, None]
 
 
 def split_logits(z, built):
     """Flat option logits back to [state][question] -> array."""
     out, k = [], 0
-    for _, sp, _, _ in built:
+    for b in built:
         per = []
-        for d_spans in sp:
+        for d_spans in b[1]:
             per.append(np.asarray(z[k:k + len(d_spans)]))
             k += len(d_spans)
         out.append(per)
@@ -75,11 +93,11 @@ class Base:
     """Shared by every backend. Subclasses set self.tok, self._window and implement _forward."""
 
     def _init_common(self, cfg):
-        if cfg.get("format_version") != FORMAT_VERSION:
-            raise ValueError(f"model folder has format {cfg.get('format_version')}, this package reads {FORMAT_VERSION}")
-        self.cfg = cfg
+        if cfg.get("format_version") not in FORMATS:
+            raise ValueError(f"model folder has format {cfg.get('format_version')}, this package reads {FORMATS}")
+        self.cfg, self.format = cfg, cfg["format_version"]
         self.max_len = cfg["max_len"]
-        self.temps, self.alpha = cfg["temperatures"], cfg["calibration_strength"]
+        self.temps, self.alpha = cfg["temperatures"], cfg.get("calibration_strength", {})
         self._cache, self._null = {}, {}
 
     # ------------------------------------------------------------------ input layout
@@ -90,10 +108,48 @@ class Base:
             self._cache[text] = self.tok(text, add_special_tokens=False)["input_ids"]
         return self._cache[text]
 
+    def _build2(self, rows, state_ids):
+        """Format 2. Returns ids, option spans, layout, dropped state tokens, question marker positions, state span."""
+        m, tok = self.cfg["markers"], self.tok
+        ids, pos, opt, qslot = [tok.bos_token_id], [0], [0], [-1]
+        spans, qmarks, end, next_opt = [], [], 1, 1
+
+        def add(tokens, start, option, question):
+            ids.extend(tokens)
+            pos.extend(range(start, start + len(tokens)))
+            opt.extend([option] * len(tokens))
+            qslot.extend([question] * len(tokens))
+        for qi, r in enumerate(rows):
+            text = [m["[Q]"]] + self._toks(r["ins"])
+            qmarks.append(len(ids))
+            add(text, 1, 0, qi)
+            s, start, longest = [], 1 + len(text), 0
+            for o in r["options"]:
+                if r["type"] == "noul":            # this format says no / yes
+                    name = o.split(":", 1)[0]
+                    o = {"false": "no", "true": "yes"}[name] + o[len(name):]
+                t = [m["[O]"]] + self._toks(o)
+                s.append((len(ids), len(ids) + len(t)))
+                add(t, start, next_opt, qi)
+                longest = max(longest, len(t))
+                next_opt += 1
+            add([m["[SEP_SCHEMA]"]], start + longest, 0, qi)
+            spans.append(s)
+            end = max(end, start + longest + 1)
+        room = self.max_len - len(ids) - 2
+        if room <= 64:
+            raise ValueError("the questions alone fill the context window; ask fewer at once")
+        s0 = len(ids)
+        add([m["[SEG_user]"]] + list(state_ids[:room]) + [tok.eos_token_id], end, 0, -1)
+        layout = (np.asarray(pos), np.asarray(opt), np.asarray(qslot))
+        return np.asarray(ids), spans, layout, max(0, len(state_ids) - room), qmarks, (s0, len(ids) - 1)
+
     def _build(self, rows, state_ids, q_order, opt_orders):
         """Same layout as training (packed_train.py --qparallel): question blocks share positions, options of a
         question share positions, the state follows the longest block. The third layout array is the question a token
         belongs to, -1 for [CLS] and the state."""
+        if self.format == 2:
+            return self._build2(rows, state_ids)
         tok = self.tok
         ids, pos, opt, qslot = [tok.cls_token_id], [0], [0], [-1]
         p, next_opt, block_start, block_end = 1, 1, 1, 1
@@ -135,16 +191,29 @@ class Base:
         layout = (np.asarray(pos), np.asarray(opt), np.asarray(qslot))
         return np.asarray(ids), spans, layout, max(0, len(state_ids) - room)
 
+    def _batches(self, states, batch_size):
+        """Runs of at most batch_size states; format 2 reads long texts whole, so its batches also stay within
+        BATCH_TOKENS padded tokens (a single text may be longer)."""
+        part, longest = [], 0
+        for s in states:
+            longest = max(longest, len(s))
+            if part and (len(part) == batch_size or self.format == 2 and longest * (len(part) + 1) > BATCH_TOKENS):
+                yield part
+                part, longest = [], len(s)
+            part.append(s)
+        if part:
+            yield part
+
     def _raw(self, rows, states, batch_size, two_orders=True):
         """Logits per state per question, averaged over the given and the reversed order (or the given order only).
         states: texts, or lists of token ids (used by predict_long)."""
-        n = len(rows)
+        n, two_orders = len(rows), two_orders and self.format == 1
         given = (list(range(n)), [list(range(len(r["options"]))) for r in rows])
         rev = (given[0][::-1], [o[::-1] for o in given[1]])
         types = [TYPE[r["type"]] for r in rows]
         res, dropped = [], []
-        for i in range(0, len(states), batch_size):
-            part = [t if isinstance(t, list) else self._toks(t) for t in states[i:i + batch_size]]
+        states = [t if isinstance(t, list) else self._toks(t) for t in states]
+        for part in self._batches(states, batch_size):
             acc = None
             for q_order, o_orders in ((given, rev) if two_orders else (given,)):
                 built = [self._build(rows, s, q_order, o_orders) for s in part]
@@ -173,13 +242,19 @@ class Base:
             self._null[sig] = self._raw(rows, [self.cfg.get("null_state", "N/A")], 1)[0][0]  # both orders, cached
         return self._null[sig]
 
-    def _probs(self, zs, rows, null, calibrate):
+    def _probs(self, zs, rows, null, calibrate, n_state=0):
+        """Probabilities per question. n_state: tokens of state read (format 2 shifts yes/no by the text's length)."""
         out = []
         for j, r in enumerate(rows):
             z = np.asarray(zs[j], float)
             if null is not None:
                 z = z - self.alpha.get(r["type"], 0.0) * _lsm(np.asarray(null[j], float))
-            out.append(_softmax(z, self.temps[r["type"]] if calibrate else 1.0))
+            t = self.temps[r["type"]] if calibrate else 1.0
+            if calibrate and r["type"] == "noul" and "yes_shift" in self.cfg:
+                c = self.cfg["yes_shift"]      # full long-text shift from c["tokens"] on, none below a third of that
+                a = min(1.0, max(0.0, (n_state - c["tokens"] / 3) / (c["tokens"] * 2 / 3)))
+                z = z + t * np.array([0.0, (1 - a) * c["short"] + a * c["long"]])
+            out.append(_softmax(z, t))
         return out
 
     @staticmethod
@@ -228,8 +303,9 @@ class Base:
                       min_confidence: float = None, thresholds=None, escalate=None) -> List[Dict[str, Any]]:
         """Answer the same questions for many states. Returns one result per state, in Laya's layout.
 
-        fast=True reads each state once (given order) instead of twice (given and reversed, averaged): about half
-        the time; answers change on well under 1% of questions (measured on validation: 0.3%).
+        fast=True (format 1 models) reads each state once (given order) instead of twice (given and reversed,
+        averaged): about half the time; answers change on well under 1% of questions (measured on validation: 0.3%).
+        Format 2 models always read once.
         min_confidence: answers below it get "abstain": True, so the caller can hand them to a person or a larger
         model (the answer itself is still given).
         thresholds: cutoffs from fit_thresholds (one dict, or one per question type; "default" = the model folder's
@@ -246,21 +322,23 @@ class Base:
         null = self._null_logits(rows, calibrate)
         out = []
         for zs, drop, text, state in zip(logits, dropped, texts, states):
-            ps = self._probs(zs, rows, null, calibrate)
+            n_state = len(self._toks(text))
+            ps = self._probs(zs, rows, null, calibrate, n_state - drop)
             answers = {qid: self._answer(r, k, questions[qid], p, min_confidence)
                        for qid, r, k, p in zip(qids, rows, keys, ps)}
             if thresholds is not None or escalate is not None:
                 answers = self._decide(state, answers, questions, thresholds, escalate)
             out.append({"model": "judith", "answers": answers,
-                        "usage": {"state_tokens": len(self._toks(text)), "state_tokens_dropped": drop,
+                        "usage": {"state_tokens": n_state, "state_tokens_dropped": drop,
                                   "truncated": drop > 0}})
         return out
 
     def predict(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                 calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
                 escalate=None) -> Dict[str, Any]:
-        """Answer typed questions about one state: every question in one encoder pass, run in the given and the
-        reversed order and averaged (fast=True: given order only). thresholds / escalate: see predict_batch."""
+        """Answer typed questions about one state: every question in one encoder pass (format 1 models: run in the
+        given and the reversed order and averaged; fast=True: given order only). thresholds / escalate: see
+        predict_batch."""
         return self.predict_batch([state], questions, batch_size=1, calibrate=calibrate, fast=fast,
                                   min_confidence=min_confidence, thresholds=thresholds, escalate=escalate)[0]
 
@@ -280,17 +358,19 @@ class Base:
                      window: int = None, stride: int = None, aggregate: str = "auto", batch_size: int = 4,
                      calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
                      escalate=None) -> Dict[str, Any]:
-        """Answer questions about a state longer than the window: read it in overlapping windows (shared batches)
-        and combine the answers per question.
+        """Answer questions about a long state. A format 2 model reads up to its context (16,384 tokens) in one piece,
+        so this is the same as predict until a text is longer than that. Otherwise the state is read in overlapping
+        windows (shared batches) and the answers are combined per question.
 
         aggregate="auto": yes/no takes the window most sure it is true (the statement holds if any part supports
         it), corrected for the number of windows if the model folder has a fit for that ("long_noul"); choice and
         score take the single most confident window, so one decisive passage is not outvoted by the many neutral
         ones. aggregate="mean" averages the windows' probabilities instead.
-        window (tokens of state per window) defaults to 512 (or less if the questions leave less room): the model
-        was trained on texts of a few hundred tokens, and one decisive sentence is diluted in a very long window
-        (a phishing sentence hidden in a 5,000-token report: P(true) 0.90 with 512-token windows, 0.84 with 2,000;
-        0.09 for the report without it). stride defaults to 3/4 of the window.
+        window (tokens of state per window) defaults to everything that fits for a format 2 model and to 512 (or less
+        if the questions leave less room) for format 1, which was trained on texts of a few hundred tokens: one
+        decisive sentence is diluted in a very long window (a phishing sentence hidden in a 5,000-token report:
+        P(true) 0.90 with 512-token windows, 0.84 with 2,000; 0.09 for the report without it). stride defaults to
+        3/4 of the window.
         Each answer carries "window": the deciding window's index and token range, and the window count. Except for
         yes/no with "long_noul", the deciding window's confidence is not calibrated for the whole document.
         thresholds / escalate: see predict_batch (escalate gets the whole state)."""
@@ -305,7 +385,7 @@ class Base:
         n0 = len(rows)
         head = len(self._build(rows, [], list(range(n0)), [list(range(len(r["options"]))) for r in rows])[0])
         room = self.max_len - head - 1
-        window = min(window or 512, room)
+        window = min(window or (room if self.format == 2 else 512), room)
         stride = stride or max(1, window * 3 // 4)
         starts = list(range(0, max(1, len(ids) - window + 1), stride))
         if starts[-1] + window < len(ids):
@@ -313,7 +393,7 @@ class Base:
         spans = [(s, min(len(ids), s + window)) for s in starts]
         logits, _ = self._raw(rows, [ids[a:b] for a, b in spans], batch_size, two_orders=not fast)
         null = self._null_logits(rows, calibrate)
-        per = [self._probs(zs, rows, null, calibrate) for zs in logits]   # [window][question] -> probs
+        per = [self._probs(zs, rows, null, calibrate, b - a) for zs, (a, b) in zip(logits, spans)]   # [window][question]
         answers = {}
         for j, (qid, r, k) in enumerate(zip(qids, rows, keys)):
             ps = np.array([w[j] for w in per])
