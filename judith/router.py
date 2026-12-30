@@ -7,8 +7,8 @@
 
 Detection reads only the state's text values (JSON keys such as "email" are usually English whatever the
 language of the content). Text mostly in a non-Latin script goes to the multilingual model. For Latin script a small
-linear model on character n-grams decides (router.npy, 32 kB, trained on English and 14 other languages). Text without letters goes to the
-English model, and so do a few letters that could be either ("open", "status").
+linear model on character n-grams decides (router.npy, 32 kB, trained on English and 14 other languages). Text without
+letters goes to the English model, and so do a few letters that could be either ("open", "status").
 """
 import json
 import os
