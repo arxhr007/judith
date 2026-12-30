@@ -38,6 +38,9 @@ judith-serve = "judith.serve:main"
 [tool.setuptools]
 packages = ["judith"]
 
+[tool.setuptools.package-data]
+judith = ["router.npy"]
+
 [tool.ruff]
 line-length = 125
 

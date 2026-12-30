@@ -27,8 +27,9 @@
   `"thresholds"` in requests.
 - The framework-free parts of the package (layout, calibration, answers) moved to `judith/layout.py`; PyTorch is
   imported only by the PyTorch backend.
-- `Router` and `detect`: send each state to an English or a multilingual model by its language (script,
-  accented letters, function words; text values only, JSON keys ignored; undecided goes to English).
+- `Router` and `detect`: send each state to an English or a multilingual model by its language (script, then a 32 kB
+  character n-gram model; text values only, JSON keys ignored; undecided goes to English). The first version used word
+  lists and sent 10% to 28% of short Spanish, Dutch and Indonesian texts to the English model; now it is 1% to 3%.
 - `predict_long`: long documents in overlapping 512-token windows, combined per question.
 - `min_confidence`: answers below the threshold carry `abstain: true`.
 - `judith-serve` HTTP server (standard library) and a CPU Dockerfile.

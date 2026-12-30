@@ -172,14 +172,15 @@ long documents. int8 quantization changed about 1 in 5 answers and is not offere
 ```python
 r = judith.Router("models/judith-v1", "path/to/multilingual-model")   # loaded on first use
 r.predict({"message": "Mein Konto wurde zweimal belastet"}, questions)["routed_to"]   # "multilingual"
-judith.detect({"message": "I was charged twice"})   # {"english": True, "reason": ..., ...}
+judith.detect({"message": "I was charged twice"})   # {"english": True, "reason": "letters", "p_english": 0.99}
 ```
 
-`detect` reads only the state's text values (JSON keys are usually English whatever the content), and sends text to
-the multilingual model when it is mostly in a non-Latin script, has clearly more function words of another language
-than of English, or many accented letters. Undecided text (short, numbers, code) goes to the English model. On our
-training data it routed 99.5% of English and 96.9% of non-English texts correctly. A multilingual Judith model is not
-published yet (it trails Laya's multilingual checkpoint on XNLI); the Router works with any two Judith model folders.
+`detect` reads only the state's text values (JSON keys are usually English whatever the content). Text that is mostly in
+a non-Latin script goes to the multilingual model. For Latin script a small linear model on character n-grams decides
+(32 kB, part of the package, trained by us on English and 14 other languages). On held-out texts, most of them cut to 2 to
+30 words, it is right for 98% of the English ones and for 97% to 100% of the others, except Romanian (94%). Undecided text
+goes to the English model: no letters, or a word or two that could be either. Pass `model="multilingual"` to skip the
+detection.
 
 ## HTTP server
 

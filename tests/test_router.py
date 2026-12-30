@@ -14,6 +14,9 @@ from judith.router import Router, detect  # noqa: E402
     "The meeting is moved to Friday at 3 pm.",
     {"id": 42, "status": "open"},
     "",
+    "Reset my password",
+    "Flight to São Paulo with Müller and García on Tuesday",
+    "for i in range(10): print(i)",
 ])
 def test_english_and_undecided_go_to_english(state):
     assert detect(state)["english"]
@@ -27,6 +30,11 @@ def test_english_and_undecided_go_to_english(state):
     {"text": "这个产品质量很好，我很满意"},
     {"text": "Это сообщение о проблеме с оплатой"},
     {"text": "配達がとても遅くて残念でした"},
+    {"utterance": "Was ist die Zeitzone in Las Vegas?"},
+    {"utterance": "Berapa umur anak saya?"},
+    {"utterance": "Chi può accedere al mio conto?"},
+    {"utterance": "Schakel naar fluistermodus"},
+    {"utterance": "Necesito encontrar mi teléfono"},
 ])
 def test_other_languages_go_to_multilingual(state):
     assert not detect(state)["english"]
