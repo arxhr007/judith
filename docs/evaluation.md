@@ -19,6 +19,9 @@ sources (see the docstring for details). Needs internet and, for GitHub, a logge
 cached in `fresh_raw/`, so the same files rebuild the same test. RSS and review feeds only show recent items: run it
 soon after `--since`.
 
+Other languages: `python eval/fresh_languages.py` with the same options builds news sections in 13 languages and App Store
+reviews from 16 countries.
+
 `--since` must be after the release of every model you compare. Judith v1 and Laya's general checkpoint (weights of
 2026-12-02) were both frozen before 2026-12-04.
 
@@ -30,7 +33,7 @@ python eval/compare.py fresh_test.jsonl MODEL --laya --device cuda --out results
 
 Runs Judith and Laya through their public `predict_batch` calls on the same cases and reports accuracy, calibration
 error and the paired McNemar test per set. Without `--laya` only Judith is scored. Laya: install it from
-https://github.com/NandhaKishorM/laya.
+https://github.com/NandhaKishorM/laya; for other languages add `--laya-subfolder multilingual`, its multilingual model.
 
 ## 3. Speed
 

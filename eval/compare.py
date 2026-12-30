@@ -6,7 +6,7 @@ exact McNemar test.
 
 Usage: python eval/compare.py fresh_test.jsonl MODEL [--laya] [--device cuda] [--fast] [--out results.json]
 Laya: pip install it from https://github.com/NandhaKishorM/laya; its general English checkpoint is
-convaiinnovations/laya (override with --laya-model).
+convaiinnovations/laya (override with --laya-model), its multilingual one --laya-subfolder multilingual.
 """
 import argparse
 import json
@@ -74,6 +74,7 @@ def main():
     ap.add_argument("model")
     ap.add_argument("--laya", action="store_true")
     ap.add_argument("--laya-model", default="convaiinnovations/laya")
+    ap.add_argument("--laya-subfolder", default=None)
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--out", default="results/compare.json")
@@ -85,7 +86,8 @@ def main():
     m = None  # free the GPU before loading Laya
     if a.laya:
         import laya
-        lm = laya.load(a.laya_model, device=a.device or ("cuda" if __import__("torch").cuda.is_available() else "cpu"))
+        lm = laya.load(a.laya_model, device=a.device or ("cuda" if __import__("torch").cuda.is_available() else "cpu"),
+                       **({"subfolder": a.laya_subfolder} if a.laya_subfolder else {}))
         preds["laya"] = run("laya", lambda st, qs: lm.predict_batch(st, qs, batch_size=8), rows, 8)
 
     res = {"test": os.path.basename(a.test), "model": a.model, "suites": {}}
@@ -103,7 +105,7 @@ def main():
             c = int((~right["judith"] & right["laya"]).sum())
             entry.update(only_judith_right=b, only_laya_right=c, mcnemar_p=mcnemar(b, c))
         res["suites"][s] = entry
-        line = f"{s:28s} n {len(idx):4d}  " + "  ".join(
+        line = f"{s:32s} n {len(idx):4d}  " + "  ".join(
             f"{k} {entry[k]['accuracy']:.3f} (ECE {entry[k]['ece']:.3f})" for k in preds)
         print(line + (f"  p {entry['mcnemar_p']:.3g}" if "laya" in preds else ""), flush=True)
     for k in preds:
