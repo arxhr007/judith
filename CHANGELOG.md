@@ -21,6 +21,9 @@
 - GPU answers are computed in float16 with a float32 readout (before: bfloat16 throughout). In bfloat16 the rounding moved
   a probability by 0.016 on average and changed 7 of 298 answers of judith-v1 on our validation questions; now they agree
   with full precision, with the CPU, and between single calls and batches.
+- Less work per call: the encoder's linear layers keep their weights in half precision (before, every call on the GPU
+  converted all of them from float32), all options are read out in one step, and a format 2 folder with the UltraBERT
+  encoder loads without filling random weights first. Same answers.
 - `predict_long` can use a document-level calibration for yes/no (`long_noul` in the model folder).
 - ONNX backend: `judith export-onnx MODEL`, then `judith.load(MODEL, backend="onnx")` runs on onnxruntime, tokenizers
   and numpy without PyTorch; same answers as PyTorch on CPU; extras `judith[onnx]` and `judith[export]`.

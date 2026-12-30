@@ -5,9 +5,12 @@ Questions use the same format as Laya's `system_one`, so code written for Laya c
     noul:   {"type": "noul",   "instructions": "...", "criteria": {"false": "...", "true": "..."}}  (criteria optional)
     score:  {"type": "score",  "instructions": "...", "criteria": ["level 0", "level 1", ...]}
 """
+import contextlib
 import json
 import os
+import threading
 
+import numpy as np
 import torch
 import torch.nn as nn
 from transformers import AutoConfig, AutoModel, AutoTokenizer
@@ -64,27 +67,35 @@ class Judith(Base):
         self.path = path
         if quantize:
             raise ValueError("int8 quantization is not offered: in our check it changed 17% of answers")
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.tok = AutoTokenizer.from_pretrained(os.path.join(path, "tokenizer"))
-        if self.format == 1:
-            enc_cfg = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
-            model = _Packed(enc_cfg)
-        else:
-            raw = json.load(open(os.path.join(path, "encoder", "config.json"), encoding="utf8"))
-            if raw.get("model_type") == "ultrabert":
-                from .encoder import UltraEncoder
-                enc = UltraEncoder(raw)
-            else:
-                enc = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
-                enc = AutoModel.from_config(enc, dtype=torch.float32)
-            enc_cfg = enc.config
-            model = _Marked(enc, enc_cfg.hidden_size, self.cfg["projection"])
-        from safetensors.torch import load_file
-        state = load_file(os.path.join(path, "model.safetensors"))
-        model.load_state_dict({k: v.float() for k, v in state.items()})
-        model.eval()
-        self.model = model.to(self.device)
+        self.device = str(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.cpu_bf16 = cpu_bf16  # bfloat16 on CPU: faster only on CPUs with native bfloat16 support
+        cuda = self.device.startswith("cuda")
+        self._half = torch.float16 if cuda else torch.bfloat16 if cpu_bf16 else None
+        self._exact = threading.Lock()
+        self.tok = AutoTokenizer.from_pretrained(os.path.join(path, "tokenizer"))
+        raw = json.load(open(os.path.join(path, "encoder", "config.json"), encoding="utf8"))
+        ultra = self.format == 2 and raw.get("model_type") == "ultrabert"
+        with torch.device("meta") if ultra else contextlib.nullcontext():       # no memory or time for random weights
+            if self.format == 1:
+                enc_cfg = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
+                model = _Packed(enc_cfg)
+            else:
+                if ultra:
+                    from .encoder import UltraEncoder
+                    enc = UltraEncoder(raw)
+                else:
+                    enc = AutoConfig.from_pretrained(os.path.join(path, "encoder"))
+                    enc = AutoModel.from_config(enc, dtype=torch.float32)
+                enc_cfg = enc.config
+                model = _Marked(enc, enc_cfg.hidden_size, self.cfg["projection"])
+        # The encoder's linear layers run in half precision (autocast), so their weights are kept that way: converting
+        # them at every call costs as much time as a quarter of a short text. Everything else stays float32.
+        half = {f"{n}.{k}" for n, x in model.named_modules() if n.startswith("enc.") and isinstance(x, nn.Linear)
+                for k in ("weight", "bias")} if self._half else ()
+        from safetensors.torch import load_file
+        state = load_file(os.path.join(path, "model.safetensors"), device=self.device)
+        model.load_state_dict({k: v.to(self._half if k in half else torch.float32) for k, v in state.items()}, assign=True)
+        self.model = model.eval().to(self.device)
         self._window = getattr(enc_cfg, "sliding_window", None) or enc_cfg.local_attention // 2
 
     @torch.no_grad()
@@ -98,11 +109,17 @@ class Judith(Base):
         cuda = dev.startswith("cuda")
 
         def encode(half):   # float16 is closer to full precision than bfloat16; the readout below is always float32
-            with torch.autocast("cuda" if cuda else "cpu", dtype=torch.float16 if cuda else torch.bfloat16, enabled=half):
+            with torch.autocast("cuda" if cuda else "cpu", dtype=self._half, enabled=half):
                 return m.enc(input_ids=ids, attention_mask=mask, position_ids=pos).last_hidden_state.float()
-        h = encode(cuda or self.cpu_bf16)
-        if cuda and not torch.isfinite(h).all():    # a value beyond float16's range
-            h = encode(False)
+        h = encode(self._half is not None)
+        if cuda and not torch.isfinite(h).all():    # a value beyond float16's range: once more in float32
+            linear = [x for x in m.enc.modules() if isinstance(x, nn.Linear)]
+            with self._exact:                       # calls from other threads work with weights of either kind
+                for x in linear:
+                    x.float()
+                h = encode(False)
+                for x in linear:
+                    x.to(self._half)
         if self.format == 1:
             pooled, owner = [], []
             for b, (x, ty) in enumerate(zip(built, types)):
@@ -112,14 +129,17 @@ class Judith(Base):
                         owner.append(t)
             reps = torch.stack(pooled) + m.type_emb(torch.tensor(owner, device=dev))
             return split_logits(m.scorer(reps).squeeze(-1).cpu().numpy(), built)
-        z = []
-        for b, (_, spans, _, _, qmarks, (s0, s1)) in enumerate(built):
-            v = nn.functional.normalize(m.w_p(m.norm(h[b, s0:s1].mean(0))), dim=-1)
-            for q, o_spans in zip(qmarks, spans):
-                o = h[b, [a for a, _ in o_spans]]
-                u = nn.functional.normalize(m.w_o(m.norm(o)) + m.w_q(m.norm(h[b, q])), dim=-1)
-                z.append(u @ v / m.log_tau.exp() + m.cls_mlp(o).squeeze(-1))
-        return split_logits(torch.cat(z).cpu().numpy(), built)
+        # all options of all questions of all texts at once: which text, which marker, which question
+        q_rows = [(b, a) for b, x in enumerate(built) for a in x[4]]
+        o_rows = [(b, a) for b, x in enumerate(built) for spans in x[1] for a, _ in spans]
+        sizes = [len(spans) for x in built for spans in x[1]]
+        (qb, qa), (ob, oa) = (torch.from_numpy(np.array(x).T).to(dev) for x in (q_rows, o_rows))
+        of = torch.from_numpy(np.repeat(np.arange(len(sizes)), sizes)).to(dev)
+        text = torch.stack([h[b, x[5][0]:x[5][1]].mean(0) for b, x in enumerate(built)])
+        o, unit = h[ob, oa], nn.functional.normalize
+        u = unit(m.w_o(m.norm(o)) + m.w_q(m.norm(h[qb, qa]))[of], dim=-1)
+        z = (u * unit(m.w_p(m.norm(text)), dim=-1)[ob]).sum(-1) / m.log_tau.exp() + m.cls_mlp(o).squeeze(-1)
+        return split_logits(z.cpu().numpy(), built)
 
     def export_onnx(self, out_dir: str = None) -> str:
         """Write the encoder as ONNX (fp32) and the small scoring head as numpy arrays into out_dir (default:

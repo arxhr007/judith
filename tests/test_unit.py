@@ -225,6 +225,22 @@ def test_long_text_attention_gives_the_same_answers(tmp_path, monkeypatch):
         assert z[1] == pytest.approx(z[10 ** 9], abs=1e-4)
 
 
+def test_half_precision_keeps_only_the_linear_layers_in_half(tiny):
+    """What autocast would convert at every call is stored converted; the rest, and the readout, stay float32."""
+    import torch
+
+    import judith
+    half = judith.load(tiny.path, device="cpu", cpu_bf16=True)
+    kinds = {n: p.dtype for n, p in half.model.named_parameters()}
+    linear = {f"{n}.weight" for n, x in half.model.named_modules() if n.startswith("enc.") and isinstance(x, torch.nn.Linear)}
+    assert linear and all((t == torch.bfloat16) == (n.removesuffix("bias") + "weight" in linear if n.endswith("bias") else n in linear)
+                          for n, t in kinds.items())
+    text = _text(120, 8)
+    a, b = tiny.predict(text, Q2)["answers"], half.predict(text, Q2)["answers"]
+    assert a["colour"]["probabilities"] == pytest.approx(b["colour"]["probabilities"], abs=0.02)
+    assert a["warm"]["noul"] == pytest.approx(b["warm"]["noul"], abs=0.02)
+
+
 def test_format_2_long_text_whole_then_in_windows(tiny):
     whole = tiny.predict_long(_text(400, 4), Q2)
     assert whole["usage"]["windows"] == 1
