@@ -91,3 +91,32 @@ def test_long_yes_no_fit_counts_windows_and_leaves_a_single_window_alone():
     assert 0.8 > two > many                                        # the same best window counts for less among more
     assert np.isclose(two, 4 / (4 + 2))                            # odds 4 divided by 2 windows
     assert np.allclose(sum(f([1.0, 0.0])), 1)                      # no overflow at the ends
+
+
+class _Tok:
+    cls_token_id, sep_token_id, mask_token_id, pad_token_id = 1, 2, 3, 0
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [10 + hash(w) % 1000 for w in text.split()]}
+
+
+def test_question_blocks_cannot_see_each_other():
+    from judith.layout import encoder_inputs
+    m = Base.__new__(Base)
+    m.tok, m.max_len, m._cache = _Tok(), 200, {}
+    rows = [{"type": "noul", "ins": q, "options": ["false", "true"]} for q in ("is it red", "is it blue")]
+    ids, spans, layout, _ = m._build(rows, list(range(50, 60)), [0, 1], [[0, 1]] * 2)
+    pos, opt, block = layout
+    starts = [min(a for a, _ in s) for s in spans]
+    assert pos[starts[0]] == pos[starts[1]]                                # same positions: only the mask tells them apart
+    _, _, full, near = encoder_inputs([(ids, spans, layout, 0)], 0, 10_000)
+    see = full[0, 0]
+    assert (near == full).all()
+    for i in range(2):
+        mine, theirs = block == i, block == 1 - i
+        assert not see[np.ix_(mine, theirs)].any()
+        assert see[np.ix_(mine, block == -1)].all() and see[np.ix_(block == -1, mine)].all()
+        text = mine & (opt == 0)
+        assert see[np.ix_(mine, text)].all()                               # options read their own question
+        (a, b), (c, d) = spans[i]
+        assert not see[a:b, c:d].any()                                     # and not each other

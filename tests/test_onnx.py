@@ -81,3 +81,13 @@ def test_bad_backend_arguments():
         judith.load(MODEL, backend="onnx", device="cuda")
     with pytest.raises(ValueError):
         judith.load(MODEL, backend="tensorrt")
+
+
+def test_several_yes_no_questions_match(both):
+    topics = ("football", "cooking", "medicine", "banking")
+    qs = {t: {"type": "noul", "instructions": f"Is `text` about {t}?"} for t in topics}
+    state = {"text": "The striker scored twice and the home team won the football cup final on Saturday."}
+    a, b = (m.predict(state, qs)["answers"] for m in both)
+    assert [t for t in qs if b[t]["answer"]] == ["football"]
+    for t in qs:
+        assert abs(a[t]["noul"] - b[t]["noul"]) < 2e-3

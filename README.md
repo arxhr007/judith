@@ -123,7 +123,8 @@ two-order answers on 419 of 420 cases we checked. Laya's `compile=True` path (ne
 - **Encoder:** ModernBERT-large (395M parameters), starting from
   [`tasksource/ModernBERT-large-nli`](https://huggingface.co/tasksource/ModernBERT-large-nli).
 - **One pass per state:** every question and all of its options go into one sequence with the state. Each option is
-  scored from the mean of its own tokens, plus a learned embedding for the question type.
+  scored from the mean of its own tokens, plus a learned embedding for the question type. Questions do not see each
+  other, so each is answered as if asked alone (up to small differences, since the state sees them all).
 - **Order-blind layout:** options of a question share position ids and cannot see each other; question blocks share
   positions too. So the order of options and questions carries no signal.
 - **Calibration:** a temperature per question type, after a contextual-calibration correction (the model's lean on a

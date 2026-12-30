@@ -147,6 +147,9 @@ yes on long documents (on these sets that adds 2 points on average, with fewer i
   on validation data, but repeated looks still make results slightly optimistic). The new-data test of section 1 has
   been scored twice (previous model, then judith-v1), and the cutoff report is a third look; in the newer test of
   section 6 the short sets were scored once, the long sets twice.
+- **typed-decisions was measured before a fix.** Its cases ask five questions in one call, and judith-v1's layout then
+  let questions of equal length in one call mix up their answers (see the changelog). The 46.3 above is from before the
+  fix. Every other set here asks one question per case, which the fix does not change.
 - **Request routing** carries much of the held-out lead; without it the held-out average is a tie, 74.6 vs 74.6.
 - **Labels from sources** carry some noise (a feed can file a story under an odd section); it is the same for both.
 - **English only.** Laya also ships a multilingual checkpoint; no multilingual comparison has been made.

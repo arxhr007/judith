@@ -39,7 +39,9 @@ def _options(q):
 
 def encoder_inputs(built, pad_id, window):
     """Batch the packed sequences: ids, position ids, and the two attention masks (bool [B, 1, n, n]): options of
-    one question do not see each other; the sliding mask also keeps |position distance| <= window."""
+    one question do not see each other, and a question's block (its text and options) does not see the other questions'
+    blocks. Blocks share positions, so without that wall two yes/no questions of equal length are indistinguishable.
+    The sliding mask also keeps |position distance| <= window."""
     n, B = max(len(b[0]) for b in built), len(built)
     ids = np.full((B, n), pad_id, dtype=np.int64)
     mask = np.zeros((B, n), dtype=bool)
@@ -51,7 +53,8 @@ def encoder_inputs(built, pad_id, window):
         pos[i, :len(s)], opt[i, :len(s)], qs[i, :len(s)] = lay
     other = (opt[:, :, None] > 0) & (opt[:, None, :] > 0) & (opt[:, :, None] != opt[:, None, :]) \
         & (qs[:, :, None] == qs[:, None, :])
-    full = mask[:, None, :] & ~other
+    wall = (qs[:, :, None] >= 0) & (qs[:, None, :] >= 0) & (qs[:, :, None] != qs[:, None, :])
+    full = mask[:, None, :] & ~other & ~wall
     near = np.abs(pos[:, :, None] - pos[:, None, :]) <= window
     return ids, pos, full[:, None], (full & near)[:, None]
 
@@ -89,7 +92,8 @@ class Base:
 
     def _build(self, rows, state_ids, q_order, opt_orders):
         """Same layout as training (packed_train.py --qparallel): question blocks share positions, options of a
-        question share positions, the state follows the longest block."""
+        question share positions, the state follows the longest block. The third layout array is the question a token
+        belongs to, -1 for [CLS] and the state."""
         tok = self.tok
         ids, pos, opt, qslot = [tok.cls_token_id], [0], [0], [-1]
         p, next_opt, block_start, block_end = 1, 1, 1, 1
@@ -109,7 +113,7 @@ class Base:
         for qi in q_order:
             r = rows[qi]
             p = block_start
-            add(self._toks(f"{r['type']} question: {r['ins']}"))
+            add(self._toks(f"{r['type']} question: {r['ins']}"), question=qi)
             s = [None] * len(r["options"])
             start_pos, longest = p, 0
             for oi in opt_orders[qi]:
@@ -120,7 +124,7 @@ class Base:
                 next_opt += 1
                 s[oi] = (start, len(ids))
             p = start_pos + longest
-            add([tok.sep_token_id])
+            add([tok.sep_token_id], question=qi)
             spans[qi] = s
             block_end = max(block_end, p)
         p = block_end

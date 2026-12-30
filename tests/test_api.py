@@ -137,3 +137,17 @@ def test_fit_thresholds_on_examples(model):
     th = model.fit_thresholds(ex)
     assert set(th) == {"noul"} and th["noul"]["n"] == 30
     assert "decision" in model.predict("hello", {"spam": Q["spam"]}, thresholds=th)["answers"]["spam"]
+
+
+@pytest.mark.parametrize("fast", [False, True])
+def test_questions_of_equal_length_keep_their_own_answers(model, fast):
+    """Several yes/no questions in one call answer as they do alone (they were mixed up before question blocks were
+    walled off from each other)."""
+    state = {"text": "The striker scored twice and the home team won the football cup final on Saturday."}
+    topics = ["football", "cooking", "medicine", "banking", "gardening"]
+    qs = {t: {"type": "noul", "instructions": f"Is `text` about {t}?"} for t in topics}
+    together = model.predict_batch([state], qs, fast=fast)[0]["answers"]
+    assert [t for t in topics if together[t]["answer"]] == ["football"]
+    for t in topics:
+        alone = model.predict_batch([state], {t: qs[t]}, fast=fast)[0]["answers"][t]["noul"]
+        assert together[t]["noul"] == pytest.approx(alone, abs=0.15)
