@@ -11,6 +11,9 @@ escalate: confidence < escalate cutoff; on the fitting examples these answers we
 verify:   in between.
 Cutoffs are fitted per question type (choice, noul, score), because confidence means different things for a yes/no
 question and a 20-way choice. Fit them on examples like your traffic, not on your test set.
+
+prediction_set: every option the answer could still be. The cutoff "set" is chosen so that the set holds the right answer in
+90% of new cases like the examples (split conformal prediction; on average over cases, not for each single one).
 """
 import math
 from typing import Any, Dict, Sequence
@@ -56,6 +59,24 @@ def fit_thresholds(confidences: Sequence[float], correct: Sequence[bool], target
     return {"accept": accept, "escalate": escalate, "n": n,
             "accept_share": acc_n / n, "accept_accuracy": (right_above[i_acc] / acc_n) if acc_n else None,
             "escalate_share": esc_n / n}
+
+
+def fit_set(right: Sequence[float], coverage: float = 0.9) -> float:
+    """The probability an option needs to be in the prediction set. right: what each example's right option got."""
+    if not 0 < coverage < 1:
+        raise ValueError("coverage must be between 0 and 1")
+    k = int((len(right) + 1) * (1 - coverage) + 1e-9)
+    return float(sorted(right)[k - 1]) if k else 0.0
+
+
+def prediction_set(answer: Dict[str, Any], cutoff: float) -> list:
+    """The options at or above the cutoff, the most likely one always included."""
+    if answer["type"] == "noul":
+        p = {True: answer["noul"], False: 1 - answer["noul"]}
+    else:
+        p = {int(k) if answer["type"] == "score" else k: v for k, v in answer["probabilities"].items()}
+    best = max(p, key=p.get)
+    return [k for k, v in p.items() if v >= cutoff or k == best]
 
 
 def decision(confidence: float, th: Dict[str, float]) -> str:

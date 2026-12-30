@@ -89,6 +89,10 @@ out["answers"]["team"]["decision"]    # "accept" | "verify" | "escalate"
 - **escalate:** below the escalate cutoff; on the fitting examples these were mostly wrong (at most 1 in 3 right).
 - **verify:** in between.
 
+Each answer also carries a `prediction_set`: every option it could still be. One option means the model is sure, several mean
+the text leaves it open. The sets are made to hold the right answer in 90% of cases like the examples
+(`fit_thresholds(..., coverage=0.9)`; split conformal prediction, on average over cases).
+
 Hand escalations to a person or a larger model in the same call:
 
 ```python

@@ -24,6 +24,8 @@
 - `model.fit(examples)`: learn from labelled examples in seconds, without training. A small head per question on the frozen
   model's vectors, used only where cross-validation shows a clear gain; `heads=` on every predict call, `heads.save` and
   `judith.load_heads`. PyTorch and ONNX, the router, the server (`--heads`) and the command line (`judith fit`).
+- `prediction_set` on every answer when `thresholds=` is given: the options it could still be, holding the right one in 90% of cases
+  (`fit_thresholds(..., coverage=0.9)`).
 - Less work per call: the encoder's linear layers keep their weights in half precision (before, every call on the GPU
   converted all of them from float32), all options are read out in one step, and a format 2 folder with the UltraBERT
   encoder loads without filling random weights first. Same answers. After loading, the model file is no longer kept in

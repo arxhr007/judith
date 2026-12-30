@@ -298,12 +298,15 @@ class Base:
 
     @staticmethod
     def _decide(state, answers, questions, thresholds, escalate):
-        """Add "decision" per answer; hand "escalate" (or, without thresholds, "abstain") answers to escalate()."""
-        from .decide import decision, for_type
+        """Add "decision" (and "prediction_set") per answer; hand "escalate" (or, without thresholds, "abstain") answers to
+        escalate()."""
+        from .decide import decision, for_type, prediction_set
         for qid, a in answers.items():
             th = for_type(thresholds, a["type"])
             if th is not None:
                 a["decision"] = decision(a["confidence"], th)
+                if "set" in th:
+                    a["prediction_set"] = prediction_set(a, th["set"])
             hand_over = a.get("decision") == "escalate" if th is not None else a.get("abstain", False)
             if escalate is not None and hand_over:
                 new = escalate(state, qid, questions[qid], dict(a))
@@ -323,7 +326,8 @@ class Base:
         min_confidence: answers below it get "abstain": True, so the caller can hand them to a person or a larger
         model (the answer itself is still given).
         thresholds: cutoffs from fit_thresholds (one dict, or one per question type; "default" = the model folder's
-        own); each answer then gets "decision": "accept", "verify" or "escalate".
+        own); each answer then gets "decision": "accept", "verify" or "escalate", and "prediction_set", the options it
+        could still be.
         escalate: a function (state, question_id, question, answer) -> answer dict or None, called for answers whose
         decision is "escalate" (or, without thresholds, that abstain); its answer replaces Judith's, marked
         "escalated": True, with Judith's own kept under "judith_answer".
@@ -496,14 +500,16 @@ class Base:
         raise ValueError(f"{gold!r} is not an answer to the {r['type']} question {r['ins']!r}")
 
     def fit_thresholds(self, examples, target_accuracy: float = 0.9, max_escalate_accuracy: float = 1 / 3,
-                       fast: bool = False, batch_size: int = 4, heads=None) -> Dict[str, Dict[str, float]]:
-        """Fit accept / escalate cutoffs per question type on labelled examples like your traffic.
+                       fast: bool = False, batch_size: int = 4, heads=None,
+                       coverage: float = 0.9) -> Dict[str, Dict[str, float]]:
+        """Fit accept / escalate cutoffs per question type on labelled examples like your traffic, and the cutoff "set" of
+        the prediction sets, which then hold the right answer in `coverage` of such cases.
 
         examples: [(state, questions, gold)], gold = {question_id: right answer} (the option key for choice,
-        True/False for noul, the level number for score). Returns {type: {"accept", "escalate", "n", ...}}; pass
+        True/False for noul, the level number for score). Returns {type: {"accept", "escalate", "set", "n", ...}}; pass
         it as thresholds= to predict. Types with fewer than 30 examples are left out (too few to fit)."""
-        from .decide import fit_thresholds
-        conf, right = {}, {}
+        from .decide import fit_set, fit_thresholds
+        conf, right, p_right = {}, {}, {}
         for state, questions, gold in examples:
             out = self.predict_batch([state], questions, batch_size=batch_size, fast=fast, heads=heads)[0]["answers"]
             for qid, g in gold.items():
@@ -513,9 +519,11 @@ class Base:
                     g = bool(g)
                 elif a["type"] == "score":
                     g = int(g)
+                p = (a["noul"] if g else 1 - a["noul"]) if a["type"] == "noul" else a["probabilities"][str(g)]
+                p_right.setdefault(a["type"], []).append(p)
                 conf.setdefault(a["type"], []).append(a["confidence"])
                 right.setdefault(a["type"], []).append(got == g)
-        return {t: fit_thresholds(conf[t], right[t], target_accuracy, max_escalate_accuracy)
-                for t in conf if len(conf[t]) >= 30}
+        return {t: {**fit_thresholds(conf[t], right[t], target_accuracy, max_escalate_accuracy),
+                    "set": fit_set(p_right[t], coverage)} for t in conf if len(conf[t]) >= 30}
 
     system_one = predict  # Laya's name for the same call

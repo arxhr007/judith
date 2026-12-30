@@ -66,6 +66,24 @@ def test_fit_thresholds_rejects_bad_input(bad):
         fit_thresholds(*bad)
 
 
+def test_prediction_sets_hold_the_right_answer_as_often_as_asked():
+    from judith.decide import fit_set, prediction_set
+    rng = np.random.default_rng(0)
+
+    def draw(n):
+        p = rng.dirichlet([0.5] * 4, size=n)
+        return p, np.array([rng.choice(4, p=q) for q in p])
+    p, y = draw(2000)
+    cut = fit_set(list(p[np.arange(2000), y]), 0.9)
+    p, y = draw(4000)
+    sets = [prediction_set({"type": "choice", "probabilities": dict(zip("abcd", q))}, cut) for q in p]
+    assert np.mean(["abcd"[k] in s for k, s in zip(y, sets)]) == pytest.approx(0.9, abs=0.02)
+    assert min(map(len, sets)) == 1 and np.mean([len(s) for s in sets]) < 3
+    assert prediction_set({"type": "noul", "noul": 0.6}, 0.3) == [True, False]
+    assert prediction_set({"type": "score", "probabilities": {"0": 0.1, "1": 0.2, "2": 0.7}}, 0.9) == [2]
+    assert fit_set([0.5] * 5, 0.9) == 0.0, "too few examples for the coverage: every option stays in"
+
+
 def test_thresholds_per_type_lookup():
     from judith.decide import for_type
     one = {"accept": 0.8, "escalate": 0.4}
@@ -309,6 +327,16 @@ def test_a_head_is_not_used_when_there_is_nothing_to_learn():
         head, r = fit_question(np.log(p), rng.normal(size=(n, 40)), rng.normal(size=(n, 40)), rng.normal(size=(n, 3, 40)), y)
         used += r["used"]
     assert used <= 2
+
+
+def test_thresholds_fitted_through_the_model(tiny):
+    examples = _labelled(60, 6)
+    heads = tiny.fit(examples)
+    th = tiny.fit_thresholds(_labelled(40, 7), heads=heads)
+    assert set(th) == {"choice", "noul"} and th["choice"]["accept_accuracy"] >= 0.9
+    a = tiny.predict(examples[0][0], Q2, heads=heads, thresholds=th)["answers"]
+    assert a["colour"]["choice"] in a["colour"]["prediction_set"] and a["warm"]["answer"] in a["warm"]["prediction_set"]
+    assert "decision" in a["warm"] and "prediction_set" not in a["level"]
 
 
 def test_fit_says_what_is_wrong(tiny):
