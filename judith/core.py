@@ -95,20 +95,24 @@ class Judith(Base):
         mask = masks(pos, opt, qs, length, self._window, long=type(m.enc).__name__ == "UltraEncoder")
         if isinstance(mask, tuple):
             mask = {"full_attention": mask[0], "sliding_attention": mask[1]}
-        kw = {"attention_mask": mask, "position_ids": pos}
-        with torch.autocast("cuda" if dev.startswith("cuda") else "cpu", dtype=torch.bfloat16,
-                            enabled=dev.startswith("cuda") or self.cpu_bf16):
-            h = m.enc(input_ids=ids, **kw).last_hidden_state
-            if self.format == 1:
-                pooled, owner = [], []
-                for b, (x, ty) in enumerate(zip(built, types)):
-                    for d_spans, t in zip(x[1], ty):
-                        for a, e in d_spans:
-                            pooled.append(h[b, a:e].mean(0))
-                            owner.append(t)
-                reps = torch.stack(pooled) + m.type_emb(torch.tensor(owner, device=dev))
-                return split_logits(m.scorer(reps).squeeze(-1).float().cpu().numpy(), built)
-        h, z = h.float(), []
+        cuda = dev.startswith("cuda")
+
+        def encode(half):   # float16 is closer to full precision than bfloat16; the readout below is always float32
+            with torch.autocast("cuda" if cuda else "cpu", dtype=torch.float16 if cuda else torch.bfloat16, enabled=half):
+                return m.enc(input_ids=ids, attention_mask=mask, position_ids=pos).last_hidden_state.float()
+        h = encode(cuda or self.cpu_bf16)
+        if cuda and not torch.isfinite(h).all():    # a value beyond float16's range
+            h = encode(False)
+        if self.format == 1:
+            pooled, owner = [], []
+            for b, (x, ty) in enumerate(zip(built, types)):
+                for d_spans, t in zip(x[1], ty):
+                    for a, e in d_spans:
+                        pooled.append(h[b, a:e].mean(0))
+                        owner.append(t)
+            reps = torch.stack(pooled) + m.type_emb(torch.tensor(owner, device=dev))
+            return split_logits(m.scorer(reps).squeeze(-1).cpu().numpy(), built)
+        z = []
         for b, (_, spans, _, _, qmarks, (s0, s1)) in enumerate(built):
             v = nn.functional.normalize(m.w_p(m.norm(h[b, s0:s1].mean(0))), dim=-1)
             for q, o_spans in zip(qmarks, spans):
@@ -128,7 +132,7 @@ class Judith(Base):
 def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool = False) -> Judith:
     """Load a Judith model: a local model folder, or a Hugging Face model id (downloaded once, then cached).
 
-    device: "cuda", "cpu" or None (GPU if available). cpu_bf16: run in bfloat16 on CPU (the GPU always does);
+    device: "cuda", "cpu" or None (GPU if available). cpu_bf16: run in bfloat16 on CPU (the GPU uses float16);
     faster on CPUs with native bfloat16. quantize: not offered (dynamic int8 changed 17% of answers)."""
     if not os.path.isdir(path):
         from huggingface_hub import snapshot_download

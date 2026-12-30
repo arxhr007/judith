@@ -18,6 +18,9 @@
   yes/no question has the same two options, so questions of equal token length were indistinguishable: on development
   windows 62% to 85% of such pairs got the same probability. A question's block no longer sees the other questions'
   blocks (masks only, no new weights; PyTorch and ONNX). Calls with one question are unchanged.
+- GPU answers are computed in float16 with a float32 readout (before: bfloat16 throughout). In bfloat16 the rounding moved
+  a probability by 0.016 on average and changed 7 of 298 answers of judith-v1 on our validation questions; now they agree
+  with full precision, with the CPU, and between single calls and batches.
 - `predict_long` can use a document-level calibration for yes/no (`long_noul` in the model folder).
 - ONNX backend: `judith export-onnx MODEL`, then `judith.load(MODEL, backend="onnx")` runs on onnxruntime, tokenizers
   and numpy without PyTorch; same answers as PyTorch on CPU; extras `judith[onnx]` and `judith[export]`.
