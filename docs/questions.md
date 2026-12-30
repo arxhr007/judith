@@ -137,6 +137,17 @@ out["answers"]["phish"]["window"]   # {"index": 3, "token_start": 1152, "token_e
 - The deciding window's confidence is that window's, not a calibrated number for the whole document: with many
   windows, the yes/no maximum drifts upwards even without a signal.
 
+### Models of format 2
+
+All of the above describes models of format 1 (judith-v1). A model folder with `"format_version": 2` in its
+`judith.json` reads up to 16,384 tokens in one piece, questions and options included, and was trained on whole
+documents:
+
+- `predict_long` reads the whole text at once when it fits, so there is no deciding window (`"window"` has count 1) and
+  the probability is calibrated for the document. Only longer texts are cut into windows.
+- `fast` has no effect: one pass gives the same answer in any order of the options.
+- Memory and time grow with the length; long texts of one `predict_batch` call are run in smaller batches by themselves.
+
 ## ONNX (no PyTorch at run time)
 
 ```

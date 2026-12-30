@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Model format 2 (`format_version: 2` in `judith.json`; format 1 folders such as judith-v1 still load and give the same
+  answers). Questions and options come first, each after its own marker token, then the text; an option is scored from its
+  marker, the question's marker and the text. The options of a question share positions and cannot see each other, so one
+  pass is enough (the order of the options cannot matter, `fast` changes nothing) and texts of up to 16,384 tokens are
+  read in one piece: `predict_long` no longer needs windows for them. Yes/no is a choice between two options.
+- Calibration of format 2 models: one temperature per question type, for choices also by the number of options, and a
+  shift for yes/no with separate values for short and long texts.
+- Two encoders: ModernBERT (any size) and UltraBERT; the UltraBERT code is part of the package, no code from a model
+  folder is run.
+- ONNX exports carry a format number too: exports made before this change must be made again
+  (`judith export-onnx MODEL`).
 - Fixed: several yes/no questions in one call could get each other's answers. Question blocks share positions and every
   yes/no question has the same two options, so questions of equal token length were indistinguishable: on development
   windows 62% to 85% of such pairs got the same probability. A question's block no longer sees the other questions'
