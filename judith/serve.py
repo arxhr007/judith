@@ -25,12 +25,12 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import load
+from . import load, load_heads
 
 MAX_BODY = 10 * 1024 * 1024
 
 
-def make_handler(model, name, api_key=None):
+def make_handler(model, name, api_key=None, heads=None):
     lock = threading.Lock()
     router = hasattr(model, "route")
 
@@ -78,6 +78,8 @@ def make_handler(model, name, api_key=None):
                     raise ValueError('the body needs a "questions" object')
                 common = {"fast": bool(req.get("fast", False)), "min_confidence": req.get("min_confidence"),
                           "thresholds": req.get("thresholds")}
+                if heads is not None:
+                    common["heads"] = heads
                 if router:
                     common["model"] = req.get("model")
                 elif req.get("model") is not None:
@@ -112,6 +114,7 @@ def main(argv=None):
     ap.add_argument("--device", default=None)
     ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
     ap.add_argument("--multilingual", default=None, help="second model for non-English states (router mode)")
+    ap.add_argument("--heads", action="append", help="file from `judith fit` (router mode: once for each model)")
     a = ap.parse_args(argv)
     kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device}
     model = load(a.model, **kw)
@@ -121,7 +124,14 @@ def main(argv=None):
         from .router import Router
         model = Router(model, load(a.multilingual, **kw))
         name = f"{name} + {short(a.multilingual)}"
-    srv = ThreadingHTTPServer((a.host, a.port), make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None))
+    heads = [load_heads(p) for p in a.heads or []] or None
+    if heads and not a.multilingual:
+        if len(heads) > 1:
+            ap.error("several --heads need router mode (--multilingual)")
+        heads = heads[0]
+        model._heads(heads)         # fitted on another model: say so now
+    handler = make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None, heads)
+    srv = ThreadingHTTPServer((a.host, a.port), handler)
     auth = "API key required" if os.environ.get("JUDITH_API_KEY") else "no API key (JUDITH_API_KEY unset)"
     print(f"judith serving {name} on http://{a.host}:{a.port} ({auth})", flush=True)
     try:

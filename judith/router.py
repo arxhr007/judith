@@ -112,16 +112,32 @@ class Router:
             raise ValueError(f"model must be 'english' or 'multilingual', not {name!r}")
         return name
 
+    def fit(self, examples, model: str = None, **kw) -> list:
+        """Like Judith.fit: each model learns from the examples it would answer. Returns a list for heads=."""
+        parts = {}
+        for e in examples:
+            parts.setdefault(self._pick(e[0], model), []).append(e)
+        return [self.model(name).fit(part, **kw) for name, part in parts.items()]
+
+    def _own(self, name, kw):
+        """heads= may be one or several: each model uses the one fitted on it, or answers alone."""
+        heads = kw.get("heads")
+        if heads is None:
+            return kw
+        mine = self.model(name)._name()
+        heads = heads if isinstance(heads, (list, tuple)) else [heads]
+        return dict(kw, heads=next((h for h in heads if h.model == mine), None))
+
     def predict(self, state, questions, model: str = None, **kw) -> Dict[str, Any]:
         """Like Judith.predict; model="english" or "multilingual" skips detection."""
         name = self._pick(state, model)
-        out = self.model(name).predict(state, questions, **kw)
+        out = self.model(name).predict(state, questions, **self._own(name, kw))
         out["routed_to"] = name
         return out
 
     def predict_long(self, state, questions, model: str = None, **kw) -> Dict[str, Any]:
         name = self._pick(state, model)
-        out = self.model(name).predict_long(state, questions, **kw)
+        out = self.model(name).predict_long(state, questions, **self._own(name, kw))
         out["routed_to"] = name
         return out
 
@@ -132,7 +148,8 @@ class Router:
         for name in ("english", "multilingual"):
             idx = [i for i, n in enumerate(names) if n == name]
             if idx:
-                for i, r in zip(idx, self.model(name).predict_batch([states[i] for i in idx], questions, **kw)):
+                part = [states[i] for i in idx]
+                for i, r in zip(idx, self.model(name).predict_batch(part, questions, **self._own(name, kw))):
                     r["routed_to"] = name
                     out[i] = r
         return out

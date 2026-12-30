@@ -452,7 +452,7 @@ class Base:
         return []
 
     def _name(self):
-        return f"{self.cfg.get('name', 'judith')} (format {self.format})"
+        return f"{self.cfg.get('name', 'judith')} {self.cfg.get('weights_sha256', '')[:12]}".strip()
 
     def fit(self, examples, batch_size: int = 8, min_examples: int = 20):
         """Learn from labelled examples in seconds, without training: a small head per question on top of this model's

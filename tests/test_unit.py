@@ -278,6 +278,25 @@ def test_heads_learn_from_labelled_examples(tiny, tmp_path):
         tiny.predict("w1", Q2, heads=again)
 
 
+def test_heads_from_the_command_line_and_in_the_router(tiny, tmp_path, capsys):
+    from judith import Router
+    from judith.__main__ import main
+    model, path, out = tiny.path, tmp_path / "examples.jsonl", str(tmp_path / "heads.npz")
+    path.write_text("\n".join(json.dumps({"state": s, "questions": q, "gold": g}) for s, q, g in _labelled(60, 4)), encoding="utf8")
+    main(["fit", model, str(path), "--out", out, "--device", "cpu"])
+    assert "with the head" in capsys.readouterr().out
+    questions, (state, _, gold) = tmp_path / "q.json", _labelled(1, 5)[0]
+    questions.write_text(json.dumps(Q2))
+    main([model, "--questions", str(questions), "--state", state, "--heads", out, "--device", "cpu"])
+    a = json.loads(capsys.readouterr().out)["answers"]["colour"]
+    assert a["fitted"] and a["choice"] == gold["colour"]
+    r = Router(tiny, tiny)
+    heads = r.fit(_labelled(60, 4), model="multilingual")
+    assert len(heads) == 1 and r.predict(state, Q2, model="multilingual", heads=heads)["answers"]["colour"]["fitted"]
+    heads[0].model = "another model"
+    assert "fitted" not in r.predict(state, Q2, model="english", heads=heads)["answers"]["colour"]
+
+
 def test_a_head_is_not_used_when_there_is_nothing_to_learn():
     from judith.fit import fit_question
     used = 0

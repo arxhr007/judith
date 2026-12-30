@@ -139,6 +139,10 @@ says which. Other questions are not touched.
   fitted on. The order of a choice's options and the question's id do not matter. A changed wording is a new question and
   goes to the model alone.
 - **Cutoffs:** `model.fit_thresholds(more_examples, heads=heads)`, on examples that were not used for `fit`.
+- **Router:** `router.fit(examples)` lets each model learn from the examples it would answer and returns a list; `heads=` takes
+  the list.
+- **Command line and server:** `judith fit MODEL examples.jsonl --out routing.npz` (one
+  `{"state": ..., "questions": {...}, "gold": {...}}` per line), then `--heads routing.npz` for `judith` and `judith-serve`.
 
 ## Long inputs
 
@@ -224,6 +228,7 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **ONNX:** `--backend onnx` serves an exported model without PyTorch.
 - **Two languages:** `--multilingual ML_MODEL` holds both models and routes each state (`POST /route` shows the
   choice; a request may force `"model": "english"` or `"multilingual"`).
+- **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
 Docker (CPU; the model folder is mounted, not built in):
 
@@ -240,8 +245,8 @@ judith MODEL --questions questions.json --states states.jsonl --fast    # one st
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with
-`--state`). `judith export-onnx MODEL [--out DIR]` writes the ONNX export. A line that
-is not valid JSON is used as plain text.
+`--state`), `--heads FILE`. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
+learns from labelled examples. A line that is not valid JSON is used as plain text.
 
 ## Moving from Laya
 
