@@ -114,7 +114,60 @@ class Layer(nn.Module):
         return x + self.down_proj(F.silu(self.gate_proj(y)) * self.up_proj(y))
 
 
+def _joined(*weights):
+    w = torch.cat(weights)
+    m = nn.Linear(w.shape[1], w.shape[0], bias=False, device="meta")
+    m.weight = nn.Parameter(w, requires_grad=False)
+    return m
+
+
+class FusedNorm(nn.Module):
+    """RMSNorm in fewer steps: x / sqrt(|x|^2 + d eps) * (sqrt(d) weight), worked out in float32."""
+
+    def __init__(self, norm):
+        super().__init__()
+        d = len(norm.weight)
+        self.weight = nn.Parameter(norm.weight.detach() * d ** 0.5, requires_grad=False)
+        self.register_buffer("least", self.weight.new_tensor((norm.eps * d) ** 0.5))
+
+    def forward(self, x):
+        size = torch.linalg.vector_norm(x, dim=-1, keepdim=True, dtype=torch.float32)
+        return (x / torch.hypot(size, self.least)).mul_(self.weight).to(x.dtype)
+
+
+class FusedLayer(nn.Module):
+    """A Layer with half as many steps for the GPU, the same mathematics: q, k and v in one multiplication, q and k turned
+    together as complex numbers (their rows are reordered so that the two halves of a pair are neighbours), gate and
+    up in one."""
+
+    def __init__(self, layer):
+        super().__init__()
+        self.window, self.base, self.heads, self.head_dim = layer.window, layer.base, layer.heads, layer.head_dim
+        i = torch.arange(self.heads * self.head_dim, device=layer.q_proj.weight.device)
+        i = i.view(self.heads, 2, -1).transpose(1, 2).reshape(-1)
+        self.qkv = _joined(layer.q_proj.weight[i], layer.k_proj.weight[i], layer.v_proj.weight)
+        self.gate_up = _joined(layer.gate_proj.weight, layer.up_proj.weight)
+        self.o_proj, self.down_proj = layer.o_proj, layer.down_proj
+        self.input_layernorm = FusedNorm(layer.input_layernorm)
+        self.post_attention_layernorm = FusedNorm(layer.post_attention_layernorm)
+
+    def forward(self, x, mask, turn):
+        b, n, _ = x.shape
+        qkv = self.qkv(self.input_layernorm(x)).view(b, n, 3, self.heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        qk = torch.view_as_complex(qkv[:2].float().reshape(2, b, self.heads, n, -1, 2)) * turn
+        (q, k), v = torch.view_as_real(qk).flatten(-2).to(x.dtype), qkv[2]
+        if isinstance(mask, LongMasks):
+            y = mask.near(q, k, v) if self.window else mask.full(q, k, v)
+        else:
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+        x = x + self.o_proj(y.transpose(1, 2).reshape(b, n, -1))
+        gate, up = self.gate_up(self.post_attention_layernorm(x)).chunk(2, -1)
+        return x + self.down_proj(F.silu(gate) * up)
+
+
 class UltraEncoder(nn.Module):
+    fused = False
+
     def __init__(self, cfg):
         super().__init__()
         c = self.config = SimpleNamespace(**cfg)
@@ -125,6 +178,14 @@ class UltraEncoder(nn.Module):
         self.layers = nn.ModuleList(Layer(c, i) for i in range(c.num_hidden_layers))
         self.norm = RMSNorm(c.hidden_size, c.rms_norm_eps)
 
+    @torch.no_grad()
+    def fuse(self):
+        """Replace the layers by FusedLayers, one after the other. For the GPU, where every step costs time to start; the
+        CPU gains nothing, and the ONNX export needs the plain layers."""
+        for i in range(len(self.layers)):
+            self.layers[i] = FusedLayer(self.layers[i])
+        self.norm, self.fused = FusedNorm(self.norm), True
+
     def forward(self, input_ids, attention_mask, position_ids):
         x, rope = self.embeddings(input_ids), {}
         if torch.is_autocast_enabled(x.device.type):
@@ -134,8 +195,14 @@ class UltraEncoder(nn.Module):
             inv = 1.0 / (base ** (torch.arange(0, d, 2, dtype=torch.float32, device=x.device) / d))
             with torch.autocast(x.device.type, enabled=False):
                 a = position_ids[:, :, None].float() * inv
+                if self.fused:
+                    rope[base] = (torch.polar(torch.ones_like(a), a)[None, :, None],)
+                    continue
                 a = torch.cat((a, a), -1)[:, None]
                 rope[base] = a.cos().to(x.dtype), a.sin().to(x.dtype)
+        if self.fused and not isinstance(attention_mask, LongMasks):       # once instead of in every layer
+            attention_mask = {k: torch.zeros(v.shape, dtype=x.dtype, device=v.device).masked_fill_(~v, float("-inf"))
+                              for k, v in attention_mask.items()}
         for layer in self.layers:
             mask = attention_mask
             if not isinstance(mask, LongMasks):

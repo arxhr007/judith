@@ -98,6 +98,8 @@ class Judith(Base):
             state[k] = state[k].to(self._half if k in half else torch.float32, copy=True)
         model.load_state_dict(state, assign=True)
         self.model = model.eval().to(self.device)
+        if ultra and cuda:
+            enc.fuse()
         self._window = getattr(enc_cfg, "sliding_window", None) or enc_cfg.local_attention // 2
 
     @torch.no_grad()

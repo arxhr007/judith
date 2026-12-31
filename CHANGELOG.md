@@ -26,6 +26,8 @@
   `judith.load_heads`. PyTorch and ONNX, the router, the server (`--heads`) and the command line (`judith fit`).
 - `prediction_set` on every answer when `thresholds=` is given: the options it could still be, holding the right one in 90% of cases
   (`fit_thresholds(..., coverage=0.9)`).
+- About 30% less time for short texts on a GPU: the encoder's layers run in half as many steps there (`encoder.FusedLayer`). No answer
+  changed on 506 test questions.
 - Less work per call: the encoder's linear layers keep their weights in half precision (before, every call on the GPU
   converted all of them from float32), all options are read out in one step, and a format 2 folder with the UltraBERT
   encoder loads without filling random weights first. Same answers. After loading, the model file is no longer kept in

@@ -226,6 +226,19 @@ def test_format_2_masks_agree_on_both_backends(tiny):
     assert (full.numpy() == f).all() and (near.numpy() == n).all()
 
 
+def test_fused_layers_give_the_same_answers(tmp_path):
+    """The GPU runs encoder.FusedLayer, the CPU and the ONNX export encoder.Layer."""
+    model = _tiny(tmp_path, "ultrabert")
+    rows = model._prepare(Q2)[1]
+    texts = [_text(n, n) for n in (3, 120, 560, 2100)]      # the last one with LongMasks
+    batches = [[t] for t in texts] + [texts[:3]]
+    plain = [model._raw(rows, b, 3)[0] for b in batches]
+    model.model.enc.fuse()
+    for batch, before in zip(batches, plain):
+        for a, b in zip(before, model._raw(rows, batch, 3)[0]):
+            assert np.concatenate(b) == pytest.approx(np.concatenate(a), abs=1e-5)
+
+
 def test_long_text_attention_gives_the_same_answers(tmp_path, monkeypatch):
     """encoder.LongMasks computes only the windows of the window layers; the answers may not change."""
     from judith import core
