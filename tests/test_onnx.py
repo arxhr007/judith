@@ -51,8 +51,10 @@ def test_same_answers_as_pytorch(both, fast):
             assert abs(x["answers"][q]["confidence"] - y["answers"][q]["confidence"]) < 2e-3
 
 
-def test_long_documents_match(both):
+def test_long_documents_match(both, monkeypatch):
     pt, ox = both
+    for m in both:
+        monkeypatch.setattr(m, "max_len", 2048)      # shorter than the text, whatever the model's own window
     doc = {"email": " ".join(_states(3)[-1]["email"] for _ in range(3))}
     a, b = pt.predict_long(doc, Q, fast=True), ox.predict_long(doc, Q, fast=True)
     assert a["usage"]["windows"] == b["usage"]["windows"] > 1
