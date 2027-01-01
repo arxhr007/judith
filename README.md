@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/judith-wordmark-dark.svg">
-    <img alt="judith" src="assets/judith-wordmark.svg" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/judith-logo-dark.svg">
+    <img alt="judith" src="assets/judith-logo.svg" width="400">
   </picture>
 </h1>
 
