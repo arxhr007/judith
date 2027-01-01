@@ -24,7 +24,7 @@ out["answers"]["team"]["choice"]              # "billing"
 It is too sure of itself on new kinds of text, and it is not a phishing filter on its own: read
 [what to know before you use it](https://github.com/arxhr007/judith#know-before-you-use-it).
 
-**Licence:** the code is Apache-2.0. The model weights are CC BY-NC 4.0: free with credit, not for commercial use.
+**Licence:** Apache-2.0, code and model weights. Part of the training data has non-commercial terms, see the model card.
 
 [Guide](https://github.com/arxhr007/judith/blob/main/docs/questions.md) ·
 [Results](https://github.com/arxhr007/judith/blob/main/docs/results.md) ·

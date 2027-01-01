@@ -132,9 +132,10 @@ Both were trained on one laptop GPU.
 
 ## Licence
 
-- **Code:** [Apache-2.0](LICENSE).
-- **Model weights:** [CC BY-NC 4.0](LICENSE-MODELS). Free to use, share and change with credit, not for commercial use. Part of the training
-  data is non-commercial too, see the [model card](docs/model-card.md#training-data).
+Code and model weights: [Apache-2.0](LICENSE). Use, change and share them, also in a business; keep the notices.
+
+Part of the training data has non-commercial terms. What that means for trained weights is legally unsettled, see the
+[model card](docs/model-card.md#training-data).
 
 Parts by others keep their own licences, see [NOTICE](NOTICE).
 

@@ -12,7 +12,7 @@
   `--audio`, `--images` and `--video`, tools for files.
 - Security policy, issue forms, and a workflow that publishes to PyPI when a release is made.
 - Tests for recordings and ready-made questions, and eleven short example programs in `examples/`.
-- Licences: Apache-2.0 for the code, CC BY-NC 4.0 for the model weights. `NOTICE` and `CITATION.cff` added.
+- Licences: Apache-2.0 for the code and the model weights. `NOTICE` and `CITATION.cff` added.
 - New models: `judith-v2` (English, built on `vllm-sr/vela3.1-fast`) and `judith-ml-v2` (other languages, built on mmBERT-base), both format 2.
   Results: [docs/results.md](docs/results.md); those of judith-v1 moved to [docs/results-v1.md](docs/results-v1.md).
 - Model format 2 (`format_version: 2` in `judith.json`; format 1 folders such as judith-v1 still load and give the same

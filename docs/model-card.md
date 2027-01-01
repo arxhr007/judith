@@ -15,7 +15,7 @@
 | Hardware | one laptop GPU (RTX 5060, 8 GB), 8.2 hours | 4.6 hours |
 | Calibration | one temperature per question type, for choices also by the number of options, a shift for yes/no (short and long texts apart); validation data only | the same |
 
-Made by Aaron Thomas (arxhr007). Licence of the weights: [CC BY-NC 4.0](../LICENSE-MODELS), not for commercial use; the parts by others keep their own
+Made by Aaron Thomas (arxhr007). Licence of the weights: [Apache-2.0](../LICENSE); the parts by others keep their own
 licences ([NOTICE](../NOTICE)).
 
 ## What comes from others
@@ -52,8 +52,8 @@ Public datasets recast as typed questions, 461,046 cases for the English model a
 
 **Licences of the data.** Several sets are non-commercial (Tobi-Bueck tickets: CC BY-NC 4.0), one small set does not allow modified versions
 (UniqueData email spam: CC BY-NC-ND 4.0, 82 cases), others are share-alike (SQuAD, HotpotQA, BoolQ, Dolly, DBpedia), and many state no licence or one we
-did not check one by one (the tasksource collection). What such terms mean for trained weights is legally unsettled. Do not
-use the weights commercially.
+did not check one by one (the tasksource collection). What such terms mean for trained weights is legally unsettled. Our
+licence does not change the terms of the data: check this list before you use the weights in a business.
 
 Every training item was checked against all evaluation text (10-word shingles, 30% overlap, or exact match for short
 fields) and dropped if it overlapped. Laya's test rows were also kept out by split or position.
