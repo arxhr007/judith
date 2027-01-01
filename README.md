@@ -12,7 +12,8 @@ Made for the small decisions inside apps and agents: routing messages, filtering
 
 - **Fast:** about 40 ms per text on a laptop GPU, half a second or less on its CPU.
 - **Long texts:** up to 16,000 tokens in one piece.
-- **Two models:** `judith-v2` for English, `judith-ml-v2` for other languages (tested in 23).
+- **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English (767 MB),
+  [judith-ml-v2](https://huggingface.co/arxhr007/judith-ml-v2) for other languages (621 MB, tested in 23).
 - **Learns from your examples** in seconds, without training.
 - **Order does not matter:** shuffling the options never changed an answer in our tests.
 
@@ -25,7 +26,7 @@ pip install .        # from a clone of this repository; Python 3.10+, PyTorch 2.
 ```python
 import judith
 
-model = judith.load("models/judith-v2")       # a model folder; uses the GPU if there is one
+model = judith.load("arxhr007/judith-v2")     # downloaded once from Hugging Face, or a folder; uses the GPU if there is one
 
 out = model.predict(
     {"subject": "Invoice 4471 charged twice",
@@ -45,8 +46,6 @@ out["answers"]["team"]["choice"]       # "billing"
 out["answers"]["spam"]["noul"]         # 0.04, the probability of yes
 out["answers"]["urgency"]["level"]     # 0, the most likely level
 ```
-
-> The model weights are not published yet, see [Status](#status).
 
 ## Questions
 
@@ -69,7 +68,7 @@ The format is that of [Laya](https://github.com/NandhaKishorM/laya)'s `system_on
 | `Router` | sends each text to the English or the multilingual model |
 | `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included |
 | `judith export-onnx` | runs without PyTorch |
-| `judith` | command line, for example `judith models/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |
+| `judith` | command line, for example `judith arxhr007/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |
 
 Guide: [docs/questions.md](docs/questions.md).
 
@@ -140,10 +139,6 @@ other either, so each is answered as if asked alone. Probabilities are calibrate
   614,363 decision cases.
 
 Both were trained on one laptop GPU.
-
-## Status
-
-The code is ready to use. The model weights (767 MB and 621 MB) are not published yet.
 
 ## Licence
 
