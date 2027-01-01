@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "judith"
 version = "0.1.0"
 description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one pass"
-readme = "README.md"
+readme = "docs/pypi.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -33,10 +33,13 @@ dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
 Repository = "https://github.com/arxhr007/judith"
+Changelog = "https://github.com/arxhr007/judith/blob/main/CHANGELOG.md"
+Models = "https://huggingface.co/arxhr007"
 
 [project.scripts]
 judith = "judith.__main__:main"
 judith-serve = "judith.serve:main"
+judith-mcp = "judith.mcp:main"
 
 [tool.setuptools]
 packages = ["judith"]

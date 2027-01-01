@@ -3,7 +3,8 @@
 models
 fresh_raw
 results
-docs
+docs/*
+!docs/pypi.md
 eval
 tests
 examples

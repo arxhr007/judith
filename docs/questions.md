@@ -301,6 +301,26 @@ docker build -t judith .
 docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/model:ro judith
 ```
 
+## AI assistants (MCP)
+
+`judith-mcp` lets an assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io) ask Judith, for example to sort a hundred
+messages without reading each one itself. The assistant's program starts it. In its settings:
+
+```json
+{"mcpServers": {"judith": {"command": "judith-mcp", "args": ["arxhr007/judith-v2"]}}}
+```
+
+In Claude Code: `claude mcp add judith -- judith-mcp arxhr007/judith-v2`.
+
+| Tool | Takes |
+|---|---|
+| `decide` | `text`, and `questions`, `ready_made` (a set such as `"email"`) or both |
+| `decide_many` | `texts` (up to 200), and the same |
+| `decide_recording` | `path` of a sound file, and the same; only with `--audio` |
+
+Answers are short: the answer, its confidence, and the other options with at least 10%. `--multilingual ML_MODEL`, `--device` and `--backend onnx`
+work as in `judith-serve`. With `--audio` the assistant can have any recording you can open written down; without it, it opens no files.
+
 ## Command line
 
 ```

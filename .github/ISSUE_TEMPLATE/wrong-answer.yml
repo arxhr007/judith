@@ -1,0 +1,31 @@
+name: Judith answered wrong
+description: The code works, but the answer is not right. These examples help to improve the models.
+labels: [wrong answer]
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: The text
+      description: Everyone can read this. Please change names, addresses and anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: The questions
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: answers
+    attributes:
+      label: What Judith said, and what would be right
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options: [judith-v2, judith-ml-v2, the Router, another]
+    validations:
+      required: true

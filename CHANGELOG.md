@@ -6,7 +6,10 @@
   `judith --audio FILE`, `judith-serve --audio` with `POST /predict_audio`, and `judith.Listener`; extra `judith[audio]`.
 - `judith.questions(name)`: ready-made questions for email, support, moderation, guard and model_choice, also by name on the command line
   and the server.
-- Tests for both, and nine short example programs in `examples/`.
+- `judith-mcp`: a server for AI assistants (Model Context Protocol, standard library only) with the tools `decide`, `decide_many` and, with
+  `--audio`, `decide_recording`.
+- Security policy, issue forms, and a workflow that publishes to PyPI when a release is made.
+- Tests for recordings and ready-made questions, and nine short example programs in `examples/`.
 - Licences: Apache-2.0 for the code, CC BY-NC 4.0 for the model weights. `NOTICE` and `CITATION.cff` added.
 - New models: `judith-v2` (English, built on `vllm-sr/vela3.1-fast`) and `judith-ml-v2` (other languages, built on mmBERT-base), both format 2.
   Results: [docs/results.md](docs/results.md); those of judith-v1 moved to [docs/results-v1.md](docs/results-v1.md).

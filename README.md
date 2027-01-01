@@ -66,6 +66,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
 | `Router` | sends each text to the English or the multilingual model |
 | `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included |
+| `judith-mcp` | lets AI assistants such as Claude [ask Judith](docs/questions.md#ai-assistants-mcp) |
 | `judith export-onnx` | runs without PyTorch |
 | `judith` | command line, for example `judith arxhr007/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |
 

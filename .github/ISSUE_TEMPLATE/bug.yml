@@ -1,0 +1,25 @@
+name: Something does not work
+description: An error, a crash or a wrong result of the code
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and the full error message if there is one. Please leave out private data.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The shortest code that shows it
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Operating system, Python, PyTorch, Judith, and whether it runs on a graphics card
+    validations:
+      required: true
