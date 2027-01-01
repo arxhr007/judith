@@ -252,11 +252,11 @@ out["transcript"]       # {"text": "Hi, I was charged twice ...", "language": "e
 out["answers"]["team"]  # as always
 ```
 
-A Whisper model writes down what is said, then Judith answers from the text. On 300 real English phone calls to a bank
+A Whisper model writes down what is said, then Judith answers from the text. On 300 recorded English questions to a bank
 ([MInDS-14](https://huggingface.co/datasets/PolyAI/minds14), CC BY 4.0, 150 British and 150 American, median six seconds) judith-v2 picked
-the right one of 14 topics in 98.7% from our transcripts and in 95.7% from the data set's own, which contain more misheard words. These are short, clear calls
-about one thing each; long or noisy ones will do worse, and we have not measured them. The calls are in none of our English training data; we do
-not know whether the models we started from saw their texts. On a laptop GPU a short call takes about 0.7 seconds, 12 minutes of sound took 25.
+the right one of 14 topics in 98.7% from our transcripts and in 95.7% from the data set's own, which contain more misheard words. ([answers](../results/v2_audio.json)). These are short, clear recordings
+about one thing each; long or noisy ones will do worse, and we have not measured them. The recordings are in none of our English training data; we do
+not know whether the models we started from saw their texts. On a laptop GPU a short recording takes about 0.7 seconds, 12 minutes of sound took 25.
 
 - **Input:** a file path, the bytes of a file, or a numpy waveform with `sampling_rate=`. WAV, FLAC, OGG and MP3 work as they are; M4A, WebM,
   MP4 and others need [ffmpeg](https://ffmpeg.org) installed (of a video only the sound is used).
