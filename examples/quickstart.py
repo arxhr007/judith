@@ -1,11 +1,14 @@
 """Quickstart: python examples/quickstart.py MODEL_FOLDER"""
 import json
+import os
 import sys
 
 import judith
 
-model = judith.load(sys.argv[1] if len(sys.argv) > 1 else "models/judith-v2")
-questions = json.load(open("examples/questions.json", encoding="utf8"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+model = judith.load(sys.argv[1] if len(sys.argv) > 1 else "arxhr007/judith-v2")
+questions = json.load(open(os.path.join(HERE, "questions.json"), encoding="utf8"))
 
 emails = [
     {"subject": "Invoice 4471 charged twice", "body": "My card was charged two times this month. Please refund one."},
