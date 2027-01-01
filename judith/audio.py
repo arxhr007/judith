@@ -3,7 +3,7 @@
     out = model.predict_audio("call.mp3", questions)     # any Judith model or Router
     out["transcript"]                                     # {"text": ..., "language": "en", "seconds": 41.2}
 
-Needs `pip install "judith[audio] @ git+https://github.com/arxhr007/judith"`.
+Needs `pip install "judith[audio]"`.
 The speech model (openai/whisper-large-v3-turbo, MIT, 1.6 GB) is downloaded on first
 use. Judith reads only the words: tone of voice, music and other sounds are lost, and who is speaking is not marked.
 """
@@ -116,7 +116,7 @@ class Listener:
             import torch
             from transformers import AutoProcessor, WhisperForConditionalGeneration
         except ImportError as e:
-            raise ImportError('audio needs more packages: pip install "judith[audio] @ git+https://github.com/arxhr007/judith"'
+            raise ImportError('audio needs more packages: pip install "judith[audio]"'
                               f' ({e})') from e
         self.torch, self.max_minutes = torch, max_minutes
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")

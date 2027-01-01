@@ -21,7 +21,7 @@ Made for the small decisions inside apps and agents: routing messages, filtering
 ## Quick start
 
 ```
-pip install .        # from a clone of this repository; Python 3.10+, PyTorch 2.4+
+pip install judith        # Python 3.10+, PyTorch 2.4+
 ```
 
 ```python
@@ -68,12 +68,12 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `check` | [tests it on your labelled examples](docs/questions.md#how-much-can-be-automated): how much can run without a person, and what goes wrong |
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
 | `Router` | sends each text to the English or the multilingual model |
-| `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included |
+| `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included (not tested yet) |
 | `judith-mcp` | lets AI assistants such as Claude [ask Judith](docs/questions.md#ai-assistants-mcp) |
 | `judith export-onnx` | runs without PyTorch |
 | `judith` | command line, for example `judith arxhr007/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |
 
-Guide: [docs/questions.md](docs/questions.md). Short programs to start from: [examples/](examples/).
+Website: [arxhr007.github.io/judith](https://arxhr007.github.io/judith/). Guide: [docs/questions.md](docs/questions.md). Short programs to start from: [examples/](examples/).
 
 ## How good is it?
 

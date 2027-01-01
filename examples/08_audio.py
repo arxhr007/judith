@@ -1,5 +1,5 @@
 """Questions about a recording: python 08_audio.py call.mp3
-Needs pip install "judith[audio] @ git+https://github.com/arxhr007/judith"; the speech model (1.6 GB) is downloaded on first use."""
+Needs pip install "judith[audio]"; the speech model (1.6 GB) is downloaded on first use."""
 import sys
 
 import judith

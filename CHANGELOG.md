@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2027-01-02)
 
 - `model.check` and `judith check`: how much can run without a person, measured on your own labelled examples, with cutoffs per question that should
   hold on new texts; `judith.load_cutoffs`, `--cutoffs` for `judith` and `judith-serve`, and `--learn` to learn from one half first.

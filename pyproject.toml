@@ -33,6 +33,7 @@ images = ["pillow>=10", "rapidocr>=3.10", "onnxruntime>=1.17", "torchvision>=0.1
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
+Homepage = "https://arxhr007.github.io/judith/"
 Repository = "https://github.com/arxhr007/judith"
 Changelog = "https://github.com/arxhr007/judith/blob/main/CHANGELOG.md"
 Models = "https://huggingface.co/arxhr007"

@@ -243,7 +243,7 @@ documents:
 ## Recordings
 
 ```
-pip install "judith[audio] @ git+https://github.com/arxhr007/judith"
+pip install "judith[audio]"
 ```
 
 ```python
@@ -274,8 +274,8 @@ not know whether the models we started from saw their texts. On a laptop GPU a s
 ## Pictures and video
 
 ```
-pip install "judith[images] @ git+https://github.com/arxhr007/judith"           # pictures
-pip install "judith[images,audio] @ git+https://github.com/arxhr007/judith"     # video, which also needs ffmpeg
+pip install "judith[images]"           # pictures
+pip install "judith[images,audio]"     # video, which also needs ffmpeg
 ```
 
 ```python
@@ -318,10 +318,10 @@ Times are from a laptop GPU with an RTX 5060. The screenshots were drawn by us f
 ## ONNX (no PyTorch at run time)
 
 ```
-pip install "judith[export] @ git+https://github.com/arxhr007/judith"            # once, where PyTorch is installed
+pip install "judith[export]"            # once, where PyTorch is installed
 judith export-onnx models/judith-v2      # writes models/judith-v2/onnx/ (encoder.onnx, head.npz, meta.json)
 
-pip install "judith[onnx] @ git+https://github.com/arxhr007/judith"               # where it runs: onnxruntime + tokenizers + numpy are enough
+pip install "judith[onnx]"               # where it runs: onnxruntime + tokenizers + numpy are enough
 ```
 
 ```python
@@ -372,7 +372,7 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **Cutoffs:** `--cutoffs FILE` from `judith check` marks the answers of every request that brings no `"thresholds"` of its own (one model only).
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
-Docker (CPU; the model folder is mounted, not built in):
+Docker (CPU; the model folder is mounted, not built in; we have not tested this image yet):
 
 ```
 docker build -t judith .
