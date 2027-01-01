@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 - **Bugs:** include the state, the questions and the output (or error), plus your OS, Python, PyTorch and device.
 - **Wrong answers:** examples where Judith answers badly are useful, especially with the expected answer and where
