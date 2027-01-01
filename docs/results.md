@@ -25,7 +25,7 @@ validation data alone, before any test; everything measured is reported, also wh
 | Yes/no questions turned around: "Is this a legitimate email?" for "Is this spam?", nine sets; answers fit together 88.2% / 22.6% | **80.0** | 31.8 | 7 / 2 / 0 | 0.119 / 0.565 |
 | Fourth new-data test: items since 4 December 2026, scored once | **70.6** | 60.2 | 6 / 2 / 1 | 0.124 / 0.225 |
 | Fourth new-data test, long documents: scored once | 63.6 | 58.7 | 1 / 3 / 0 | 0.233 / 0.279 |
-| Other languages (77 sets): intents, inference, app reviews in up to 16 languages | **66.9** | 48.6 | 54 / 21 / 0 | 0.109 / 0.371 |
+| Other languages (75 sets): intents, inference, app reviews in up to 16 languages | **66.9** | 48.6 | 54 / 21 / 0 | 0.109 / 0.371 |
 | Fourth new-data test, other languages: news sections and app reviews, scored once | **65.9** | 50.1 | 31 / 13 / 0 | 0.125 / 0.406 |
 | Fourth new-data test, long documents in other languages: scored once | **64.2** | 53.8 | 2 / 10 / 0 | 0.246 / 0.407 |
 
@@ -79,7 +79,7 @@ the same items and, set by set, took whichever Laya variant scored highest after
 | Yes/no questions turned around | 80.0 | 42.1 | 31.8 | 31.8 | 30.4 | 6 / 3 / 0 |
 | Fourth new-data test | 70.6 | 68.7 | 60.2 | 60.2 | 62.3 | 4 / 3 / 2 |
 | Fourth new-data test, long documents | 63.6 | 58.7 | 58.7 | 58.7 |  | 1 / 3 / 0 |
-| Other languages (77 sets) | 66.9 | 54.6 | 48.6 | 49.0 | 46.7 | 37 / 38 / 0 |
+| Other languages (75 sets) | 66.9 | 54.6 | 48.6 | 49.0 | 46.7 | 37 / 38 / 0 |
 | Fourth new-data test, other languages | 65.9 | 59.1 | 50.1 | 50.1 | 56.6 | 8 / 36 / 0 |
 | Fourth new-data test, long documents in other languages | 64.2 | 58.3 | 53.8 | 53.8 |  | 0 / 12 / 0 |
 
@@ -354,7 +354,7 @@ Median milliseconds per call, one call at a time, on a laptop (RTX 5060 at its 3
 | long4.questions (160) | 60.0 | 63.7 | 0.56 | 0.273 / 0.236 |
 | long4.reviews (160) | **77.5** | 54.4 | <0.001 | 0.064 / 0.319 |
 
-### Other languages (77 sets)
+### Other languages (75 sets)
 
 
 | | Languages | Judith | Laya | Ahead / level / behind |

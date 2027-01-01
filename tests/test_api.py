@@ -1,4 +1,4 @@
-"""API checks for the judith package. Needs a model folder: JUDITH_MODEL=models/judith-v1 python -m pytest tests/test_api.py
+"""API checks for the judith package. Needs a model folder: JUDITH_MODEL=models/judith-v2 python -m pytest tests/test_api.py
 (or run this file directly). Checks the output layout for each question type, batch vs single agreement, error
 messages, and a few answers a working model must get right."""
 import os
@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import judith  # noqa: E402
 
-MODEL = os.environ.get("JUDITH_MODEL", "models/judith-v1")
+MODEL = os.environ.get("JUDITH_MODEL", "models/judith-v2")
 pytestmark = pytest.mark.skipif(not os.path.exists(MODEL), reason="no model folder")
 Q = {"spam": {"type": "noul", "instructions": "Is this email spam?"},
      "topic": {"type": "choice", "instructions": "What is the email about?",

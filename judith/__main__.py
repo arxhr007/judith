@@ -4,7 +4,7 @@
     python -m judith MODEL_DIR --questions questions.json --states states.jsonl     (one state per line)
 
 --state / each line of --states may be JSON (an object or list) or plain text. Options: --device cuda|cpu,
---fast (read each state once instead of twice), --cpu-bf16, --min-confidence X (mark answers below X as abstain),
+--fast (format 1 models: read each state once instead of twice), --cpu-bf16, --min-confidence X (mark answers below X as abstain),
 --long (read a long --state in overlapping windows instead of cutting it).
 --questions also takes a ready-made set (email, support, moderation, guard, model_choice); --audio, --image and --video
 take a file (--no-look: only the text and speech in it, without the picture model).
@@ -72,7 +72,7 @@ def main(argv=None):
     if argv and argv[0] == "export-onnx":
         return export_onnx(argv[1:])
     ap = argparse.ArgumentParser(prog="python -m judith", description="Typed decisions with a Judith model.")
-    ap.add_argument("model", help="model folder (made by export_model.py)")
+    ap.add_argument("model", help="model folder or Hugging Face model id")
     ap.add_argument("--questions", required=True,
                     help="JSON file {question_id: question}, or a ready-made set: email, support, moderation, guard, model_choice")
     g = ap.add_mutually_exclusive_group(required=True)

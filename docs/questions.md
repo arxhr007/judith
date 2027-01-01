@@ -8,7 +8,7 @@ model = judith.load("models/judith-v2")              # local model folder
 model = judith.load("models/judith-v2", device="cpu")  # force CPU; cpu_bf16=True for bfloat16 on CPU
 ```
 
-`judith.load` also takes a Hugging Face model id (downloaded once, then cached) once weights are published.
+`judith.load` also takes a Hugging Face model id, such as `"arxhr007/judith-v2"` (downloaded once, then cached).
 
 ## The state
 
@@ -69,13 +69,14 @@ out["usage"]               # {"state_tokens": 35, "state_tokens_dropped": 0, "tr
 
 - `noul` is P(true). `confidence` is the probability of the answer given.
 - `score` is the expected level (probability-weighted); `level` is the most likely one.
-- Probabilities are calibrated on held-out data: of answers given with confidence 0.8, about 80% are right.
+- Probabilities are calibrated on held-out data: there, of answers given with confidence 0.8, about 80% are right. On new kinds of text
+  fewer are, see [below](#abstaining-and-escalating).
 
 ## Options
 
 | Argument | Default | Effect |
 |---|---|---|
-| `fast` | `False` | Read the input once (given order) instead of twice (given and reversed, averaged). About 2x faster; matched the two-order answers on 419 of 420 cases checked. |
+| `fast` | `False` | No effect on judith-v2 and judith-ml-v2, which always read once. Format 1 models (judith-v1) read twice, with the options in the given and in reversed order; `True` reads once, about 2x faster. |
 | `calibrate` | `True` | `False` returns the raw model softmax. |
 | `batch_size` (`predict_batch`) | 4 | States per forward pass. |
 
@@ -297,8 +298,8 @@ model = judith.load("models/judith-v2", backend="onnx")   # CPU; threads=N to se
 ```
 
 Same API and the same answers as PyTorch on CPU (fp32; `tests/test_onnx.py` checks every answer, both orders, fast
-mode, long documents and the tokenizer, and that neither PyTorch nor transformers is imported). Speed on our test
-CPU (16 threads, `fast=True`): a short email with 1 question 181 ms (PyTorch 280 ms), with 5 questions 489 ms
+mode, long documents and the tokenizer, and that neither PyTorch nor transformers is imported). Speed of
+judith-v1 on our test CPU (16 threads, `fast=True`): a short email with 1 question 181 ms (PyTorch 280 ms), with 5 questions 489 ms
 (541 ms); a 1,655-token input 13.5 s (PyTorch 7.0 s). So it suits short inputs and machines without PyTorch, not
 long documents. int8 quantization changed about 1 in 5 answers and is not offered.
 
@@ -370,13 +371,13 @@ work as in `judith-serve`. With `--audio`, `--images` or `--video` the assistant
 
 ```
 judith MODEL --questions questions.json --state '{"email": "..."}'      # one state, pretty JSON out
-judith MODEL --questions questions.json --states states.jsonl --fast    # one state per line, one JSON per line out
+judith MODEL --questions questions.json --states states.jsonl           # one state per line, one JSON per line out
 judith MODEL --questions support --audio call.mp3                      # ready-made questions about a recording
 judith MODEL --questions questions.json --image photo.jpg               # or --video clip.mp4; --no-look uses only text and speech
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with
-`--state`), `--heads FILE`. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
+`--state`), `--heads FILE`, `--language en` (for `--audio` and `--video`). `--fast` matters only for format 1 models. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
 learns from labelled examples. A line that is not valid JSON is used as plain text.
 
 ## Moving from Laya

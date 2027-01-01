@@ -1,6 +1,6 @@
 # CPU image for the Judith HTTP server. The model folder is mounted at /model (it is not baked in):
 #   docker build -t judith .
-#   docker run --rm -p 8000:8000 -v /path/to/judith-v2:/model:ro judith
+#   docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/model:ro judith
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1

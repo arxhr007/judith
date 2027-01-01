@@ -1,6 +1,6 @@
 """ONNX backend checks. Needs a model folder with an export:
-    judith export-onnx models/judith-v1
-    JUDITH_MODEL=models/judith-v1 python -m pytest tests/test_onnx.py
+    judith export-onnx models/judith-v2
+    JUDITH_MODEL=models/judith-v2 python -m pytest tests/test_onnx.py
 Checks that onnxruntime gives the same answers as PyTorch on CPU (batches, both orders, fast mode, long documents),
 that the tokenizers-only tokenizer matches transformers, and that the ONNX path never imports PyTorch."""
 import os
@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import judith  # noqa: E402
 
-MODEL = os.environ.get("JUDITH_MODEL", "models/judith-v1")
+MODEL = os.environ.get("JUDITH_MODEL", "models/judith-v2")
 pytestmark = pytest.mark.skipif(not os.path.exists(os.path.join(MODEL, "onnx", "encoder.onnx")),
                                 reason="no ONNX export (run: judith export-onnx MODEL)")
 Q = {"spam": {"type": "noul", "instructions": "Is `email` spam?"},
