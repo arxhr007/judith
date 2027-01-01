@@ -62,7 +62,8 @@ FILES = {
 }
 
 FILES["images"]["inputSchema"]["properties"]["look"] = {
-    "type": "boolean", "default": True, "description": "false uses only the text in the picture: faster, and better for screenshots of messages"}
+    "type": "boolean", "default": True,
+    "description": "false uses only the text in the picture: faster, and better for screenshots of messages"}
 
 
 def brief(answers):
