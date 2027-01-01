@@ -29,7 +29,7 @@ dependencies = [
 onnx = ["onnxruntime>=1.17", "tokenizers>=0.20"]
 export = ["onnx>=1.16"]
 audio = ["soundfile>=0.12.1", "scipy>=1.10"]
-images = ["pillow>=10", "rapidocr>=3.4", "onnxruntime>=1.17", "torchvision>=0.19"]
+images = ["pillow>=10", "rapidocr>=3.10", "onnxruntime>=1.17", "torchvision>=0.19", "transformers>=5.2"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
