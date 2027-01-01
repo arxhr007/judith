@@ -1,5 +1,6 @@
 """Questions about a picture: python 10_picture.py photo.jpg
-Needs pip install "judith[images]"; the picture model (1.7 GB) is downloaded on first use. With look=False only the text in the
+Needs pip install "judith[images] @ git+https://github.com/arxhr007/judith";
+the picture model (1.7 GB) is downloaded on first use. With look=False only the text in the
 picture is used: faster, no download, and enough for screenshots."""
 import sys
 

@@ -1,5 +1,5 @@
 """Questions about a video: python 11_video.py clip.mp4
-Needs pip install "judith[images,audio]" and ffmpeg (https://ffmpeg.org)."""
+Needs pip install "judith[images,audio] @ git+https://github.com/arxhr007/judith" and ffmpeg (https://ffmpeg.org)."""
 import sys
 
 import judith

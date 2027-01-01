@@ -4,7 +4,8 @@
     out["picture"]       # {"text": "INVOICE 4471 ...", "seen": {"team": "This is an invoice for ..."}}
     out = model.predict_video("clip.mp4", questions)         # a few still pictures, their text, and the speech
 
-Needs `pip install "judith[images]"` (video also judith[audio] and ffmpeg). Two helpers, both Apache-2.0: RapidOCR for the text, about
+Needs `pip install "judith[images] @ git+https://github.com/arxhr007/judith"`
+(video also judith[audio] and ffmpeg). Two helpers, both Apache-2.0: RapidOCR for the text, about
 30 MB and part of its package, and Qwen3.5-0.8B for what is to be seen, 1.7 GB, downloaded on first use. look=False leaves the second
 one out: much faster, and enough for screenshots and scanned letters.
 
@@ -30,7 +31,7 @@ _shared, _shared_lock = {}, threading.Lock()
 
 
 def _needs(e):
-    return ImportError(f'pictures need more packages: pip install "judith[images]" ({e})')
+    return ImportError(f'pictures need more packages: pip install "judith[images] @ git+https://github.com/arxhr007/judith" ({e})')
 
 
 def read_image(image):

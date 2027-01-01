@@ -11,7 +11,7 @@ answers all of them in one pass, with a probability for every answer. No LLM cal
 Made for the small decisions inside apps and agents: routing messages, filtering spam, guardrails, intent, moderation, triage.
 
 - **Fast:** about 40 ms per text on a laptop GPU, half a second or less on its CPU.
-- **Long texts:** up to 16,000 tokens in one piece.
+- **Long texts:** up to 16,384 tokens in one piece.
 - **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English (767 MB),
   [judith-ml-v2](https://huggingface.co/arxhr007/judith-ml-v2) for other languages (621 MB, tested in 23).
 - **Learns from your examples** in seconds, without training.
@@ -62,7 +62,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `judith.questions("email")` | [ready-made questions](docs/questions.md#ready-made-questions): email, support, moderation, guard, model_choice |
 | `predict_image`, `predict_video` | answers about [pictures and video](docs/questions.md#pictures-and-video), with the help of a small picture model |
 | `predict_audio` | answers about a [recording](docs/questions.md#recordings): written down by Whisper, then read by Judith |
-| `predict_batch`, `predict_long` | many texts at once; texts beyond 16,000 tokens |
+| `predict_batch`, `predict_long` | many texts at once; texts beyond 16,384 tokens |
 | `fit` | learns from your labelled examples, [300 per workflow took it from 47% to 75%](docs/results.md#4-learning-from-labels) |
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
 | `Router` | sends each text to the English or the multilingual model |
@@ -87,7 +87,8 @@ is statistically significant:
 | Choosing among 5 to 77 options | **96.6** | 67.2 |
 | Yes/no questions asked the other way round | **80.0** | 31.8 |
 
-These are averages; single sets differ in both directions. Every set, the rules and the caveats: [docs/results.md](docs/results.md). To repeat the
+These are averages; single sets differ in both directions. The options test (Banking77) may have been seen by the model judith-v2 started
+from; the new texts are newer than all training data. Every set, the rules and the caveats: [docs/results.md](docs/results.md). To repeat the
 tests: [docs/evaluation.md](docs/evaluation.md).
 
 ### Speed

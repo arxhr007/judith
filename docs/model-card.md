@@ -21,7 +21,7 @@ licences ([NOTICE](../NOTICE)).
 ## What comes from others
 
 judith-v2 is a further trained version of vela3.1-fast. The encoder (UltraBERT), the input layout with its marker tokens, the
-scoring head and a good part of the general ability come from there; its authors' card and license apply to that part. Ours
+scoring head and a good part of the general ability come from there; its authors' card and licence apply to that part. Ours
 are the shared positions that make the order of options irrelevant, the training data and training below, the calibration and
 this package. vela3.1-fast had itself seen some public benchmarks in training: MASSIVE, parts of the Decision Index and possibly
 Banking77 are therefore not unseen for judith-v2.
@@ -76,6 +76,7 @@ intents, spam and phishing.
 - **The multilingual model is slower than Laya's on long texts:** at 12,000 tokens 1.4 times the time on a GPU and three times on a CPU.
 - **Star ratings and other ordered levels** are the weakest question type (45% exactly right on 1 to 5 stars). The multilingual model called all of five messages
   of different urgency "not urgent".
-- **Text only.** No images, audio or video.
+- **The models read text only.** For pictures, recordings and video the package first lets other models put them into words
+  ([guide](questions.md#pictures-and-video)); their mistakes become Judith's.
 - One training run each; the scores of single sets move by several points between runs.
 - Biases of the source datasets carry over, for example what counts as toxic.
