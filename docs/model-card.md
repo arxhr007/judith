@@ -12,8 +12,11 @@
 | Weights | float16 safetensors, 767 MB | 621 MB |
 | Languages | English | Tested in 23: Arabic, Bulgarian, Chinese, Dutch, English, French, German, Greek, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Swahili, Tamil, Thai, Turkish, Urdu, Vietnamese. Questions and options were in English; the texts were in these languages |
 | Training | 461,046 cases, 138 million tokens, one pass, AdamW (1.5e-05 encoder, 5e-05 head), eight lowest layers fixed, moving average of the weights; averaging with the starting weights did not help on validation and was not used | 614,363 cases, 121 million tokens, one pass, AdamW (4e-05 encoder, 0.00013 head), all layers, the word table fixed |
-| Hardware | one laptop GPU (RTX 5060, 8 GB), 493 min hours | 274 min hours |
+| Hardware | one laptop GPU (RTX 5060, 8 GB), 8.2 hours | 4.6 hours |
 | Calibration | one temperature per question type, for choices also by the number of options, a shift for yes/no (short and long texts apart); validation data only | the same |
+
+Made by Aaron Thomas (arxhr007). Licence of the weights: [CC BY-NC 4.0](../LICENSE-MODELS), not for commercial use; the parts by others keep their own
+licences ([NOTICE](../NOTICE)).
 
 ## What comes from others
 
@@ -53,12 +56,11 @@ did not check one by one (the tasksource collection). What such terms mean for t
 use the weights commercially.
 
 Every training item was checked against all evaluation text (10-word shingles, 30% overlap, or exact match for short
-fields) and dropped if it overlapped. Laya's test rows were also kept out by split or position. Several of the
-datasets carry research-only or non-commercial terms: check them before any commercial use of the weights.
+fields) and dropped if it overlapped. Laya's test rows were also kept out by split or position.
 
 ## Evaluation
 
-See [results.md](results.md). On items newer than every model involved, scored once: judith-v2 70.6 against 60.2 for Laya's general checkpoint (mean over nine sets), 63.6 against 58.7 on long
+See [results.md](results.md). On items newer than Laya's models, the models we started from and our training data, scored once: judith-v2 70.6 against 60.2 for Laya's general checkpoint (mean over nine sets), 63.6 against 58.7 on long
 documents (three of four sets level), judith-ml-v2 65.9 against 50.1 in other languages. Laya is ahead on news sections, support tickets, flight
 intents, spam and phishing.
 
@@ -68,7 +70,7 @@ intents, spam and phishing.
   choices and 83% of the accepted yes/no answers were right, on long documents 64%. Fit cutoffs on your own examples (`fit_thresholds`) before
   automating anything.
 - **Long yes/no questions** ("is there an X somewhere in here?") are right in about 60% to 65% of cases on new long documents.
-- **News sections, support queues, spam and phishing** are weaker than Laya's, see above. Do not use Judith as the only filter against phishing.
+- **News sections, support queues, spam and phishing** are weaker than Laya's, see [results.md](results.md). Do not use Judith as the only filter against phishing.
 - **The multilingual model can miss one dangerous sentence among many harmless ones:** in one check the probability of phishing fell from 0.96 for the sentence alone
   to 0.68 after ten harmless sentences and 0.23 after thirty. Ask about each message separately.
 - **The multilingual model is slower than Laya's on long texts:** at 12,000 tokens 1.4 times the time on a GPU and three times on a CPU.

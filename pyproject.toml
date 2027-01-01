@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,9 @@ version = "0.1.0"
 description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one pass"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "arxhr007" }]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Aaron Thomas (arxhr007)" }]
 keywords = ["classification", "decision", "routing", "triage", "zero-shot", "modernbert", "calibration"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -42,7 +44,8 @@ packages = ["judith"]
 judith = ["router.npy"]
 
 [tool.ruff]
-line-length = 125
+line-length = 135
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]
+ignore = ["E741"]      # matrices are called O and Q as in the docstrings

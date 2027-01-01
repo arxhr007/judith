@@ -1,7 +1,7 @@
 """Judith: a small, fast decision model. Typed questions (choice, yes/no, score) over text, one encoder pass.
 
     import judith
-    model = judith.load("models/judith-v1")
+    model = judith.load("models/judith-v2")
     out = model.predict({"email": "Win a free phone, click here"},
                         {"spam": {"type": "noul", "instructions": "Is this email spam?"}})
     out["answers"]["spam"]["noul"]   # P(true)

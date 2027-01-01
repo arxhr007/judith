@@ -1,0 +1,16 @@
+Judith
+Copyright 2026-2027 Aaron Thomas (arxhr007)
+
+The code is licensed under the Apache License, Version 2.0 (LICENSE).
+The model weights are licensed under CC BY-NC 4.0 (LICENSE-MODELS).
+
+The models are built on work by others:
+
+- judith-v2 is a modified version (trained further, with a changed input layout and new calibration) of vela3.1-fast by KR Labs and
+  vLLM Semantic Router, Apache-2.0: https://huggingface.co/vllm-sr/vela3.1-fast
+- vela3.1-fast is built on UltraBERT-380M by DMIS Lab, Apache-2.0: https://huggingface.co/dmis-lab/UltraBERT-380M
+  judith/encoder.py is our own implementation of that architecture, written from its published configuration.
+- judith-ml-v2 is a modified version (trained further) of mmBERT-base by the Center for Language and Speech Processing at Johns Hopkins
+  University, MIT: https://huggingface.co/jhu-clsp/mmBERT-base
+
+These parts keep their original licences. The question format follows Laya: https://github.com/NandhaKishorM/laya

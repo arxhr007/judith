@@ -1,7 +1,7 @@
 """Send each state to the English or the multilingual Judith model.
 
     from judith import Router
-    r = Router("models/judith-v1", "models/judith-ml-v1")
+    r = Router("models/judith-v2", "models/judith-ml-v2")
     r.predict({"message": "Mein Konto wurde zweimal belastet"}, questions)   # -> multilingual
     r.predict({"message": "I was charged twice"}, questions)                 # -> english
 

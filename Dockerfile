@@ -1,13 +1,13 @@
 # CPU image for the Judith HTTP server. The model folder is mounted at /model (it is not baked in):
 #   docker build -t judith .
-#   docker run --rm -p 8000:8000 -v /path/to/judith-v1:/model:ro judith
+#   docker run --rm -p 8000:8000 -v /path/to/judith-v2:/model:ro judith
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY judith ./judith
 RUN pip install . && useradd --create-home judith
 USER judith

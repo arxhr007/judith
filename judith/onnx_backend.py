@@ -1,8 +1,8 @@
 """ONNX backend: run a Judith model with onnxruntime, tokenizers and numpy only (no PyTorch, no transformers).
 
-    model = judith.load("models/judith-v1", device="cpu")   # PyTorch, once
-    model.export_onnx()                                       # writes models/judith-v1/onnx/
-    fast = judith.load("models/judith-v1", backend="onnx")    # later, anywhere: pip install onnxruntime tokenizers
+    model = judith.load("models/judith-v2", device="cpu")   # PyTorch, once
+    model.export_onnx()                                       # writes models/judith-v2/onnx/
+    fast = judith.load("models/judith-v2", backend="onnx")    # later, anywhere: pip install onnxruntime tokenizers
 
 The encoder is exported in fp32 and gives the same answers as the PyTorch model on CPU (tests/test_onnx.py). Speed on
 our test CPU (16 threads, fast=True): a short email with 1 question 181 ms (PyTorch 280), with 5 questions 489 ms

@@ -16,7 +16,7 @@ validation data alone, before any test; everything measured is reported, also wh
 |---|---|---|---|---|
 | Public short tests (18 sets): spam, phishing, topics, intents, tickets, guardrails | **76.5** | 70.2 | 8 / 5 / 5 | 0.079 / 0.157 |
 | typed-decisions, without training on it: five typed questions per case | **46.7** | 36.1 | 1 / 0 / 0 | 0.127 / 0.175 |
-| Items newer than both models (21 sets): papers, news, issues, questions, app reviews | **73.1** | 58.8 | 12 / 7 / 2 | 0.104 / 0.241 |
+| Items posted since 4 December 2026 (21 sets): papers, news, issues, questions, app reviews | **73.1** | 58.8 | 12 / 7 / 2 | 0.104 / 0.241 |
 | Long documents (10 sets): one item hidden among many, 2,000 to 15,000 tokens | 62.7 | 59.6 | 2 / 8 / 0 | 0.253 / 0.264 |
 | Decision Index, public part (47 sets): reasoning, tools, NLI, sarcasm, contracts | **57.9** | 35.1 | 32 / 13 / 2 | 0.165 / 0.225 |
 | Options in three orders: nine sets; same answer 100.0% / 78.5% | **65.5** | 57.8 | 3 / 4 / 2 | 0.134 / 0.214 |
@@ -35,7 +35,7 @@ tickets with ten queues (38.8 against 50.5), flight booking intents (70.5 agains
 part of Laya's training data. On long documents most sets are level, and neither model can tell whether a long list of issues contains a bug report:
 Judith is right in about half of the cases, which is chance. In the other languages Laya is significantly ahead in none of the 131 sets.
 
-## 2. Items newer than every model
+## 2. Items posted since 4 December 2026
 
 Posted on or after 4 December 2026, after the weights of both Laya checkpoints and of the models we started from. None of these items was in an
 earlier test of ours, and the sources are in none of our training sets.
@@ -70,7 +70,7 @@ the same items and, set by set, took whichever Laya variant scored highest after
 |---|---|---|---|---|---|---|
 | Public short tests (18 sets) | 76.5 | 72.3 | 70.2 | 71.1 | 64.2 | 7 / 5 / 6 |
 | typed-decisions, without training on it | 46.7 | 39.1 | 36.1 | 36.1 | 39.1 | 1 / 0 / 0 |
-| Items newer than both models (21 sets) | 73.1 | 70.6 | 58.8 | 58.8 | 65.8 | 7 / 12 / 2 |
+| Items posted since 4 December 2026 (21 sets) | 73.1 | 70.6 | 58.8 | 58.8 | 65.8 | 7 / 12 / 2 |
 | Long documents (10 sets) | 62.7 | 60.1 | 59.6 | 59.6 |  | 1 / 9 / 0 |
 | Decision Index, public part (47 sets) | 57.9 | 41.3 | 35.1 | 36.6 |  | 28 / 17 / 2 |
 | Options in three orders | 65.5 | 60.8 | 57.8 | 59.1 | 49.3 | 3 / 3 / 3 |
@@ -186,7 +186,7 @@ Median milliseconds per call, one call at a time, on a laptop (RTX 5060 at its 3
 |---|---|---|---|---|
 | typed-decisions (2000) | **46.7** | 36.1 | <0.001 | 0.127 / 0.175 |
 
-### Items newer than both models (21 sets)
+### Items posted since 4 December 2026 (21 sets)
 
 | Set (questions) | Judith | Laya | Paired p | Calibration error |
 |---|---|---|---|---|
