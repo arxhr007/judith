@@ -294,15 +294,19 @@ class Base:
             if not self.cfg.get("thresholds"):
                 raise ValueError("this model folder ships no thresholds; fit them with model.fit_thresholds(...)")
             return self.cfg["thresholds"]
+        if thresholds is not None and "questions" in thresholds and thresholds.get("model") != self._name():
+            raise ValueError(f"these cutoffs were measured on {thresholds.get('model')}, this model is {self._name()}")
         return thresholds
 
     @staticmethod
     def _decide(state, answers, questions, thresholds, escalate):
         """Add "decision" (and "prediction_set") per answer; hand "escalate" (or, without thresholds, "abstain") answers to
         escalate()."""
+        from .check import cutoffs_for
         from .decide import decision, for_type, prediction_set
+        own = thresholds is not None and "questions" in thresholds          # from a check: one cutoff per question
         for qid, a in answers.items():
-            th = for_type(thresholds, a["type"])
+            th = cutoffs_for(thresholds, qid, questions[qid], a.get("fitted")) if own else for_type(thresholds, a["type"])
             if th is not None:
                 a["decision"] = decision(a["confidence"], th)
                 if "set" in th:
@@ -325,7 +329,7 @@ class Base:
         Format 2 models always read once.
         min_confidence: answers below it get "abstain": True, so the caller can hand them to a person or a larger
         model (the answer itself is still given).
-        thresholds: cutoffs from fit_thresholds (one dict, or one per question type; "default" = the model folder's
+        thresholds: cutoffs from check or fit_thresholds (one dict, or one per question type; "default" = the model folder's
         own); each answer then gets "decision": "accept", "verify" or "escalate", and "prediction_set", the options it
         could still be.
         escalate: a function (state, question_id, question, answer) -> answer dict or None, called for answers whose
@@ -499,11 +503,23 @@ class Base:
             return keys.index(gold)
         raise ValueError(f"{gold!r} is not an answer to the {r['type']} question {r['ins']!r}")
 
+    def check(self, examples, target_accuracy: float = 0.9, heads=None, learn: bool = False, batch_size: int = 4):
+        """Test this model on your own labelled examples: how much of each question can run without a person, if the accepted
+        answers should be right at least target_accuracy of the time on new texts (see judith/check.py).
+
+        examples: [(state, questions, gold)] as for fit, a few hundred are best. heads: from fit, on other examples than these.
+        learn=True learns from a random half of the examples and checks on the other half. Returns a Report: print it, pass
+        report.thresholds as thresholds= to the predict calls (with learn=True also heads=report.heads), keep it with
+        report.save(path) and judith.load_cutoffs(path)."""
+        from .check import check
+        return check(self, examples, target_accuracy, heads, learn, batch_size)
+
     def fit_thresholds(self, examples, target_accuracy: float = 0.9, max_escalate_accuracy: float = 1 / 3,
                        fast: bool = False, batch_size: int = 4, heads=None,
                        coverage: float = 0.9) -> Dict[str, Dict[str, float]]:
         """Fit accept / escalate cutoffs per question type on labelled examples like your traffic, and the cutoff "set" of
-        the prediction sets, which then hold the right answer in `coverage` of such cases.
+        the prediction sets, which then hold the right answer in `coverage` of such cases. The accept cutoff just reaches the
+        target on these examples, so on new texts it often falls a little short: check() is the careful way.
 
         examples: [(state, questions, gold)], gold = {question_id: right answer} (the option key for choice,
         True/False for noul, the level number for score). Returns {type: {"accept", "escalate", "set", "n", ...}}; pass

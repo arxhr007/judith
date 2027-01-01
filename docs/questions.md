@@ -97,7 +97,7 @@ out = model.predict(state, questions, min_confidence=0.85)
 out["answers"]["team"]["abstain"]     # True when the answer's confidence is below 0.85
 ```
 
-Three-way: accept, verify, escalate, with cutoffs fitted per question type on labelled examples.
+The careful way is a [check](#how-much-can-be-automated) on your own examples. Three-way: accept, verify, escalate, with cutoffs fitted per question type on labelled examples.
 
 ```python
 examples = [(state, questions, {"team": "billing", "spam": False}), ...]   # like your traffic, not your test set
@@ -107,7 +107,7 @@ out["answers"]["team"]["decision"]    # "accept" | "verify" | "escalate"
 ```
 
 - **accept:** confidence at or above the accept cutoff; on the fitting examples these answers were right at least
-  `target_accuracy` of the time.
+  `target_accuracy` of the time. On new texts that is often a little less, because the cutoff was picked where it just fits.
 - **escalate:** below the escalate cutoff; on the fitting examples these were mostly wrong (at most 1 in 3 right).
 - **verify:** in between.
 
@@ -142,6 +142,37 @@ validation:
 The rest is "verify" (choice 23% at 51% right, yes/no 15% at 53%, score 94% at 46%). Almost nothing is escalated by
 default: the escalate cutoff is set so that at most 1 in 3 below it is right, and few answers are that unsure. Raise
 `escalate` if you want a larger share sent on.
+
+## How much can be automated?
+
+```python
+report = model.check(examples, target_accuracy=0.9)     # [(state, questions, {"team": "billing"}), ...]
+print(report)
+report.save("cutoffs.json")
+out = model.predict(state, questions, thresholds=judith.load_cutoffs("cutoffs.json"))
+out["answers"]["team"]["decision"]                      # "accept": act on it; "verify": show it to a person
+```
+
+Or `judith check MODEL examples.jsonl --target 0.9 --out cutoffs.json`, then `--cutoffs cutoffs.json` for `judith` and `judith-serve`. The file has
+one `{"state": ..., "questions": {...}, "gold": {...}}` per line. A real report, on 200 requests from a public data set:
+
+```
+routing: 176 of 200 right (88%)
+  AUTOMATE 80%: confidence 0.82 or more, 153 of 160 right here (96%).
+  CHECK 20%: 23 of 40 right (57%).
+  Most often wrong: said code, labelled data_analysis (7 times); said factual_lookup, labelled data_analysis (5 times)
+  Sure but wrong (0.94), example 149: said factual_lookup, labelled data_analysis: {"request": "Which city and country is the Alton airport at?"}
+```
+
+- **The promise:** accepted answers are right at least as often as the target on new texts of the same kind. For each question there is up to a 10%
+  chance that its cutoff misses that. It is not about a single answer, and other kinds of text need a new check.
+- **Why not the cutoff that just fits?** Because it was picked where the examples happened to look good. On real answers such cutoffs fell below a 90%
+  target in 35% of our trials, those of `check` in 1% ([results](results.md#cutoffs-from-your-own-examples)). The price: it automates less.
+- **How many examples:** a few hundred per question. For a target of 90% at least 31 answers must be accepted, and all of them right; for 95%, 63.
+- **Learn first:** `model.check(examples, learn=True)` (`--learn heads.npz`) learns from a random half and checks on the other. Then pass
+  `heads=report.heads` with the cutoffs. Never check on examples that `fit` has seen.
+- **What cutoffs belong to:** one model, one question with its exact wording and options, with or without heads. Anything else is an error, not a guess.
+- **Not for a `Router`:** check each of its models on the texts it would get.
 
 ## Learning from labelled examples
 
@@ -338,6 +369,7 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **Pictures:** `--images` allows `POST /predict_image` with `"image"`, the file base64-encoded, and optionally `"look": false`.
 - **Recordings:** `--audio` loads the speech model too; `POST /predict_audio` takes `"audio"`, the file base64-encoded (requests up to
   40 MB), and optionally `"language"`.
+- **Cutoffs:** `--cutoffs FILE` from `judith check` marks the answers of every request that brings no `"thresholds"` of its own (one model only).
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
 Docker (CPU; the model folder is mounted, not built in):
@@ -377,8 +409,8 @@ judith MODEL --questions questions.json --image photo.jpg               # or --v
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with
-`--state`), `--heads FILE`, `--language en` (for `--audio` and `--video`). `--fast` matters only for format 1 models. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
-learns from labelled examples. A line that is not valid JSON is used as plain text.
+`--state`), `--heads FILE`, `--cutoffs FILE`, `--language en` (for `--audio` and `--video`). `--fast` matters only for format 1 models. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
+learns from labelled examples, `judith check MODEL examples.jsonl` tests on them. A line that is not valid JSON is used as plain text.
 
 ## Moving from Laya
 

@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- `model.check` and `judith check`: how much can run without a person, measured on your own labelled examples, with cutoffs per question that should
+  hold on new texts; `judith.load_cutoffs`, `--cutoffs` for `judith` and `judith-serve`, and `--learn` to learn from one half first.
 - `predict_image` and `predict_video`: RapidOCR copies the text, Qwen3.5-0.8B writes a sentence about each question, Judith decides. Also
   `--image` and `--video` on the command line, `judith-serve --images` with `POST /predict_image`, and `judith.Viewer`; extra `judith[images]`.
 - `predict_audio` on every model and the `Router`: a Whisper model writes down a recording, Judith answers from the text. Also
@@ -11,7 +13,7 @@
 - `judith-mcp`: a server for AI assistants (Model Context Protocol, standard library only) with the tools `decide`, `decide_many` and, with
   `--audio`, `--images` and `--video`, tools for files.
 - Security policy, issue forms, and a workflow that publishes to PyPI when a release is made.
-- Tests for recordings and ready-made questions, and eleven short example programs in `examples/`.
+- Tests for recordings and ready-made questions, and twelve short example programs in `examples/`.
 - Licences: Apache-2.0 for the code and the model weights. `NOTICE` and `CITATION.cff` added.
 - New models: `judith-v2` (English, built on `vllm-sr/vela3.1-fast`) and `judith-ml-v2` (other languages, built on mmBERT-base), both format 2.
   Results: [docs/results.md](docs/results.md); those of judith-v1 moved to [docs/results-v1.md](docs/results-v1.md).

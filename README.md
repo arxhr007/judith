@@ -15,6 +15,7 @@ Made for the small decisions inside apps and agents: routing messages, filtering
 - **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English (767 MB),
   [judith-ml-v2](https://huggingface.co/arxhr007/judith-ml-v2) for other languages (621 MB, tested in 23).
 - **Learns from your examples** in seconds, without training.
+- **Tells you how much you can automate,** measured on [your own examples](docs/questions.md#how-much-can-be-automated).
 - **Order does not matter:** shuffling the options never changed an answer in our tests.
 
 ## Quick start
@@ -64,6 +65,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `predict_audio` | answers about a [recording](docs/questions.md#recordings): written down by Whisper, then read by Judith |
 | `predict_batch`, `predict_long` | many texts at once; texts beyond 16,384 tokens |
 | `fit` | learns from your labelled examples, [300 per workflow took it from 47% to 75%](docs/results.md#4-learning-from-labels) |
+| `check` | [tests it on your labelled examples](docs/questions.md#how-much-can-be-automated): how much can run without a person, and what goes wrong |
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
 | `Router` | sends each text to the English or the multilingual model |
 | `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included |
@@ -107,7 +109,7 @@ Milliseconds per text (median), on a laptop with an RTX 5060 and a 16-thread CPU
 ## Know before you use it
 
 - **It is too sure of itself on new kinds of text.** Answers it accepts by default should be right 90% of the time; on new English data it was
-  about 83% for short texts and 64% for long ones. Set your own cutoffs with `fit_thresholds` before you automate anything.
+  about 83% for short texts and 64% for long ones. Run `check` on your own examples before you automate anything.
 - **Weaker subjects:** sections of a newspaper (57% right), support tickets with many similar queues (39%).
 - **Not a phishing filter on its own.** It misses scams without the usual words.
 - **"Is there an X somewhere in this long document?"** is right only 60% to 65% of the time.

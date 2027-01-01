@@ -67,7 +67,7 @@ intents, spam and phishing.
 ## Limitations and risks
 
 - **Confidence is too high on new kinds of text.** The shipped `accept` cutoffs aim at 90% right. On the newest short English items 84% of the accepted
-  choices and 83% of the accepted yes/no answers were right, on long documents 64%. Fit cutoffs on your own examples (`fit_thresholds`) before
+  choices and 83% of the accepted yes/no answers were right, on long documents 64%. Run `check` on your own examples before
   automating anything.
 - **Long yes/no questions** ("is there an X somewhere in here?") are right in about 60% to 65% of cases on new long documents.
 - **News sections, support queues, spam and phishing** are weaker than Laya's, see [results.md](results.md). Do not use Judith as the only filter against phishing.

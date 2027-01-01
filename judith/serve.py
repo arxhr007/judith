@@ -30,14 +30,14 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import load, load_heads
+from . import load, load_cutoffs, load_heads
 from .presets import questions as ready_made
 
 MAX_BODY = 10 * 1024 * 1024
 MAX_FILE_BODY = 40 * 1024 * 1024
 
 
-def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=None):
+def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=None, cutoffs=None):
     lock = threading.Lock()
     router = hasattr(model, "route")
 
@@ -89,7 +89,7 @@ def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=No
                 if not isinstance(req.get("questions"), dict):
                     raise ValueError('the body needs a "questions" object')
                 common = {"fast": bool(req.get("fast", False)), "min_confidence": req.get("min_confidence"),
-                          "thresholds": req.get("thresholds")}
+                          "thresholds": req.get("thresholds", cutoffs)}
                 if heads is not None:
                     common["heads"] = heads
                 if router:
@@ -140,6 +140,8 @@ def main(argv=None):
     ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
     ap.add_argument("--multilingual", default=None, help="second model for non-English states (router mode)")
     ap.add_argument("--heads", action="append", help="file from `judith fit` (router mode: once for each model)")
+    ap.add_argument("--cutoffs", default=None,
+                    help="file from `judith check`, used unless a request has its own thresholds (not in router mode)")
     ap.add_argument("--audio", action="store_true", help="also load a speech model, for POST /predict_audio (needs judith[audio])")
     ap.add_argument("--images", action="store_true", help="also answer about pictures, POST /predict_image (needs judith[images])")
     a = ap.parse_args(argv)
@@ -157,6 +159,11 @@ def main(argv=None):
             ap.error("several --heads need router mode (--multilingual)")
         heads = heads[0]
         model._heads(heads)         # fitted on another model: say so now
+    cutoffs = load_cutoffs(a.cutoffs) if a.cutoffs else None
+    if cutoffs:
+        if a.multilingual:
+            ap.error("--cutoffs belong to one model: not with --multilingual")
+        model._thresholds(cutoffs)  # measured on another model: say so now
     listener = viewer = None
     if a.images:
         from .images import Viewer
@@ -164,7 +171,7 @@ def main(argv=None):
     if a.audio:
         from .audio import Listener
         listener = Listener(device=a.device)
-    handler = make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None, heads, listener, viewer)
+    handler = make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None, heads, listener, viewer, cutoffs)
     srv = ThreadingHTTPServer((a.host, a.port), handler)
     auth = "API key required" if os.environ.get("JUDITH_API_KEY") else "no API key (JUDITH_API_KEY unset)"
     print(f"judith serving {name} on http://{a.host}:{a.port} ({auth})", flush=True)

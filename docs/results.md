@@ -133,6 +133,24 @@ eight); for the rest the models are surer than they should be:
 | ml4 | noul | 1249 | 87% | 81.3% | 0.3% | 81.0% | 1.1 of 2.0 |
 | longml4 | noul | 288 | 80% | 68.4% | 0.7% | 69.8% | 1.1 of 2.0 |
 
+### Cutoffs from your own examples
+
+Does a cutoff measured on your examples hold on new texts? From each of 25 question sets with 380 or more answers of judith-v2 (74% right on average),
+200 were drawn as "your examples" and the cutoff was applied to the others, 100 times:
+
+| Target | | Automated | Right among them, mean over sets | Sets with a cutoff | Trials below the target |
+|---|---|---|---|---|---|
+| 80% | `fit_thresholds` | 69% | 85.3% | 25 of 25 | 29% |
+| 80% | `check` | 54% | 89.1% | 20 of 25 | 1% |
+| 90% | `fit_thresholds` | 58% | 90.6% | 25 of 25 | 35% |
+| 90% | `check` | 41% | 93.8% | 17 of 25 | 1% |
+| 95% | `fit_thresholds` | 48% | 93.7% | 25 of 25 | 45% |
+| 95% | `check` | 20% | 97.0% | 12 of 25 | 2% |
+
+And from start to end on typed-decisions, a hard case: a check on the 300 training cases of each workflow, then its test cases. With `learn=True` 4 of the
+20 questions got a cutoff, 14% of the 2,000 test answers were accepted, and 93.3% of those were right; no question fell below 90%. Without learning: 1
+question, 4%, 94.2%. The method was fixed on simulated data before it saw these answers; the answers themselves are those of the sections above.
+
 ## 6. Speed
 
 Median milliseconds per call, one call at a time, on a laptop (RTX 5060 at its 33 W setting; 16-thread CPU).
@@ -519,7 +537,7 @@ against 71.1); on short English texts the difference is not significant (79.0 ag
 ## Raw numbers
 
 In [`results/`](../results/): `v2_vs_laya.json` and `ml_v2_vs_laya.json` (sections 1, 2 and 7), `*_best_mode.json` and
-`v2_newer_engine_partial.json` (section 3), `v2_learning_from_labels.json` (section 4), `v2_speed.json` (section 6).
+`v2_newer_engine_partial.json` (section 3), `v2_learning_from_labels.json` (section 4), `v2_check.json` (section 5, cutoffs from your own examples), `v2_speed.json` (section 6).
 
 ## Caveats
 

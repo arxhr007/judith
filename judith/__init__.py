@@ -11,12 +11,13 @@ and numpy only.
 """
 import os
 
+from .check import load_cutoffs
 from .fit import load_heads
 from .presets import questions
 from .router import Router, detect
 
 __version__ = "0.1.0"
-__all__ = ["Judith", "JudithOnnx", "Listener", "Router", "detect", "load", "load_heads", "questions",
+__all__ = ["Judith", "JudithOnnx", "Listener", "Router", "detect", "load", "load_cutoffs", "load_heads", "questions",
            "Viewer", "__version__"]
 
 

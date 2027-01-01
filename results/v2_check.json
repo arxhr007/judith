@@ -1,0 +1,67 @@
+{
+ "what": "200 labelled examples drawn 100 times from each of 25 question sets (380 or more stored answers of judith-v2), cutoff applied to the other answers",
+ "runs": {
+  "0.8": {
+   "fit_thresholds": {
+    "automated": 0.69,
+    "accuracy of accepted": 0.853,
+    "sets with a cutoff": 25,
+    "runs below the target": 0.29
+   },
+   "check": {
+    "automated": 0.54,
+    "accuracy of accepted": 0.8909999999999999,
+    "sets with a cutoff": 20,
+    "runs below the target": 0.01
+   }
+  },
+  "0.9": {
+   "fit_thresholds": {
+    "automated": 0.58,
+    "accuracy of accepted": 0.9059999999999999,
+    "sets with a cutoff": 25,
+    "runs below the target": 0.35
+   },
+   "check": {
+    "automated": 0.41,
+    "accuracy of accepted": 0.938,
+    "sets with a cutoff": 17,
+    "runs below the target": 0.01
+   }
+  },
+  "0.95": {
+   "fit_thresholds": {
+    "automated": 0.48,
+    "accuracy of accepted": 0.937,
+    "sets with a cutoff": 25,
+    "runs below the target": 0.45
+   },
+   "check": {
+    "automated": 0.2,
+    "accuracy of accepted": 0.97,
+    "sets with a cutoff": 12,
+    "runs below the target": 0.02
+   }
+  }
+ },
+ "typed-decisions, target 0.9: 300 training cases of each workflow for the check, its test cases for the result": {
+  "plain": {
+   "answers": 2000,
+   "right": 0.467,
+   "automated": 0.043,
+   "right among automated": 0.9418604651162791,
+   "questions": 20,
+   "questions with a cutoff": 1,
+   "questions below 90%": 0
+  },
+  "learn": {
+   "answers": 2000,
+   "right": 0.7055,
+   "automated": 0.1425,
+   "right among automated": 0.9333333333333333,
+   "questions": 20,
+   "questions with a cutoff": 4,
+   "questions below 90%": 0
+  }
+ }
+}

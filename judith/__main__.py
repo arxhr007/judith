@@ -10,6 +10,8 @@
 take a file (--no-look: only the text and speech in it, without the picture model).
 Serve over HTTP with: judith-serve MODEL [--port 8000].
 Export for onnxruntime (no PyTorch needed afterwards): judith export-onnx MODEL [--out DIR]; then --backend onnx.
+Test it on your own labelled examples, and get cutoffs: judith check MODEL examples.jsonl --target 0.9 --out cutoffs.json;
+then --cutoffs cutoffs.json.
 Learn from labelled examples: judith fit MODEL examples.jsonl --out heads.npz; then --heads heads.npz.
 """
 import argparse
@@ -17,7 +19,7 @@ import json
 import os
 import sys
 
-from . import load, load_heads, questions
+from . import load, load_cutoffs, load_heads, questions
 
 
 def _state(s):
@@ -44,22 +46,56 @@ def export_onnx(argv):
     print(load(a.model, device="cpu").export_onnx(a.out))
 
 
+def _examples(ap, path, common):
+    """[(state, questions, gold)] from a file with one JSON object per line."""
+    common, out = _questions(common) if common else None, []
+    with open(path, encoding="utf8") as f:
+        for n, line in enumerate(f, 1):
+            if line.strip():
+                try:
+                    r = json.loads(line)
+                except ValueError as e:
+                    ap.error(f"line {n} is not JSON: {e}")
+                if not isinstance(r, dict) or "state" not in r or "gold" not in r or not (common or r.get("questions")):
+                    ap.error(f'line {n} needs "state", "gold" and "questions" (or give --questions)')
+                out.append((r["state"], r.get("questions") or common, r["gold"]))
+    return out
+
+
+def check(argv):
+    ap = argparse.ArgumentParser(prog="judith check",
+                                 description="Test a model on your labelled examples: how much can run without a person?")
+    ap.add_argument("model", help="model folder or Hugging Face model id")
+    ap.add_argument("examples", help='one JSON object per line: {"state": ..., "gold": {id: answer}, "questions": {...}}')
+    ap.add_argument("--questions", help="JSON file {question_id: question} or a ready-made set, for lines without their own")
+    ap.add_argument("--target", type=float, default=0.9, help="how often accepted answers should be right (default: 0.9)")
+    ap.add_argument("--heads", default=None, help="file from `judith fit`, made from other examples than these")
+    ap.add_argument("--learn", metavar="HEADS", default=None,
+                    help="learn from one half of the examples, check on the other, and save what was learned to this file")
+    ap.add_argument("--out", default=None, help="save the cutoffs here, for --cutoffs")
+    ap.add_argument("--device", default=None)
+    a = ap.parse_args(argv)
+    if a.heads and a.learn:
+        ap.error("give --heads or --learn, not both")
+    examples = _examples(ap, a.examples, a.questions)
+    heads = load_heads(a.heads) if a.heads else None
+    report = load(a.model, device=a.device).check(examples, a.target, heads=heads, learn=bool(a.learn))
+    print(report)
+    if a.learn:
+        print("saved:", report.heads.save(a.learn))
+    if a.out:
+        print("saved:", report.save(a.out))
+
+
 def fit(argv):
     ap = argparse.ArgumentParser(prog="judith fit", description="Learn from labelled examples: a small head per question.")
     ap.add_argument("model")
     ap.add_argument("examples", help='one JSON object per line: {"state": ..., "gold": {id: answer}, "questions": {...}}')
-    ap.add_argument("--questions", help="JSON file {question_id: question}, for lines without their own")
+    ap.add_argument("--questions", help="JSON file {question_id: question} or a ready-made set, for lines without their own")
     ap.add_argument("--out", default="heads.npz")
     ap.add_argument("--device", default=None)
     a = ap.parse_args(argv)
-    common = json.load(open(a.questions, encoding="utf8")) if a.questions else None
-    examples = []
-    for n, line in enumerate(open(a.examples, encoding="utf8"), 1):
-        if line.strip():
-            r = json.loads(line)
-            if "state" not in r or "gold" not in r or not (common or r.get("questions")):
-                ap.error(f'line {n} needs "state", "gold" and "questions" (or give --questions)')
-            examples.append((r["state"], r.get("questions") or common, r["gold"]))
+    examples = _examples(ap, a.examples, a.questions)
     heads = load(a.model, device=a.device).fit(examples)
     print(heads)
     print("saved:", heads.save(a.out))
@@ -69,6 +105,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "fit":
         return fit(argv[1:])
+    if argv and argv[0] == "check":
+        return check(argv[1:])
     if argv and argv[0] == "export-onnx":
         return export_onnx(argv[1:])
     ap = argparse.ArgumentParser(prog="python -m judith", description="Typed decisions with a Judith model.")
@@ -90,13 +128,15 @@ def main(argv=None):
     ap.add_argument("--min-confidence", type=float, default=None)
     ap.add_argument("--long", action="store_true", help="windows over a long --state (not with --states)")
     ap.add_argument("--heads", default=None, help="file from `judith fit`")
+    ap.add_argument("--cutoffs", default=None, help='file from `judith check`: marks each answer "accept" or "verify"')
     a = ap.parse_args(argv)
     qs = _questions(a.questions)
     if a.backend == "onnx":
         model = load(a.model, backend="onnx")
     else:
         model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16)
-    kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None}
+    kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None,
+          "thresholds": load_cutoffs(a.cutoffs) if a.cutoffs else None}
     if a.audio is not None:
         print(json.dumps(model.predict_audio(a.audio, qs, language=a.language, **kw), ensure_ascii=False, indent=1))
         return
