@@ -9,7 +9,8 @@ The assistant's program starts this command itself and talks to it over standard
 
 Tools: decide (one text) and decide_many (a list of texts). --audio, --images and --video add decide_recording, decide_picture
 and decide_video, which open files on this computer by their path: the assistant can then learn what any recording, picture or
-video you can open holds. Nothing else is read and nothing is sent anywhere.
+video you can open holds. Nothing else is read. The assistant gets the words found in the file; if it
+runs in the cloud, they go there.
 """
 import argparse
 import json

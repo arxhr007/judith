@@ -13,6 +13,6 @@ Only the newest version gets fixes.
 - **Recordings** are opened with libsndfile, and other formats with your `ffmpeg`. Keep both up to date if strangers can send you files. The server takes the
   recording itself, never a path, and ffmpeg may not follow playlists or open addresses.
 - **Pictures** are opened with Pillow (six common formats, at most 50 million pixels). Words inside a picture or a recording reach Judith like any other text.
-- **`judith-mcp`** opens no files by default. `--audio`, `--images` and `--video` let the connected assistant open such files on your computer by their path.
+- **`judith-mcp`** opens no files by default. `--audio`, `--images` and `--video` let the connected assistant open such files on your computer by their path. It receives the words found in them, and passes them on if it runs in the cloud.
 - **Judith can be fooled.** The `guard` questions and every other answer are guesses by a model. Do not let them be the only thing between a stranger and
   something that matters.
