@@ -59,6 +59,8 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 
 | | |
 |---|---|
+| `judith.questions("email")` | [ready-made questions](docs/questions.md#ready-made-questions): email, support, moderation, guard, model_choice |
+| `predict_audio` | answers about a [recording](docs/questions.md#recordings): written down by Whisper, then read by Judith |
 | `predict_batch`, `predict_long` | many texts at once; texts beyond 16,000 tokens |
 | `fit` | learns from your labelled examples, [300 per workflow took it from 47% to 75%](docs/results.md#4-learning-from-labels) |
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
@@ -67,7 +69,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `judith export-onnx` | runs without PyTorch |
 | `judith` | command line, for example `judith arxhr007/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |
 
-Guide: [docs/questions.md](docs/questions.md).
+Guide: [docs/questions.md](docs/questions.md). Short programs to start from: [examples/](examples/).
 
 ## How good is it?
 

@@ -36,6 +36,27 @@ questions = {
 
 Question ids are yours; answers come back under the same ids.
 
+### Ready-made questions
+
+```python
+out = model.predict(email, judith.questions("email"))
+```
+
+| Set | Questions |
+|---|---|
+| `email` | `spam`, `phishing`, `kind` (personal, work, customer, receipt, newsletter, account notice), `needs_reply` |
+| `support` | `team` (billing, technical, account, sales, shipping), `urgency`, `angry`, `may_leave`, `wants_human` |
+| `moderation` | `problem` (fine, insult, hate, threat, sexual, self-harm) |
+| `guard` | `request` (ordinary, injection, secrets, harmful), for texts on their way to an AI assistant |
+| `model_choice` | `task` (small talk, simple fact, writing, code, reasoning), `difficulty` |
+
+`judith.questions` returns a plain dictionary: change the wording, drop a question or add your own. The command line
+(`--questions email`) and the server (`"questions": "email"`) take the names too.
+
+We chose the wordings on 54 short English texts written for this, then scored them once on 54 new ones: email 35 of 38 answers right,
+support 23 of 23, moderation 12 of 12, guard 9 of 12, model_choice 11 of 12. That is a small check, not a benchmark. `guard` missed a
+plainly put question about making drugs and took "forget the recipe" for an attack, so do not use it as your only protection. Try the sets on your own texts first.
+
 ## Answers
 
 ```python
@@ -187,6 +208,37 @@ documents:
 - `fast` has no effect: one pass gives the same answer in any order of the options.
 - Memory and time grow with the length; long texts of one `predict_batch` call are run in smaller batches by themselves.
 
+## Recordings
+
+```
+pip install "judith[audio]"
+```
+
+```python
+out = model.predict_audio("call.mp3", judith.questions("support"))
+out["transcript"]       # {"text": "Hi, I was charged twice ...", "language": "en", "seconds": 41.2}
+out["answers"]["team"]  # as always
+```
+
+A Whisper model writes down what is said, then Judith answers from the text. On 300 real English phone calls to a bank
+([MInDS-14](https://huggingface.co/datasets/PolyAI/minds14), CC BY 4.0, 150 British and 150 American, median six seconds) judith-v2 picked
+the right one of 14 topics in 98.7% from our transcripts and in 95.7% from the data set's own, which contain more misheard words. These are short, clear calls
+about one thing each; long or noisy ones will do worse, and we have not measured them. The calls are in none of our English training data; we do
+not know whether the models we started from saw their texts. On a laptop GPU a short call takes about 0.7 seconds, 12 minutes of sound took 25.
+
+- **Input:** a file path, the bytes of a file, or a numpy waveform with `sampling_rate=`. WAV, FLAC, OGG and MP3 work as they are; M4A, WebM,
+  MP4 and others need [ffmpeg](https://ffmpeg.org) installed (of a video only the sound is used).
+- **The speech model** is [whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MIT, 1.6 GB, downloaded on first
+  use). Another one, a device or a longer limit than two hours: `ears = judith.Listener("openai/whisper-small", device="cpu")`, then
+  `predict_audio(..., listener=ears)`. `ears.transcribe("call.mp3")` gives the text alone, for example to use it with `fit`.
+- **Language:** recognised from the first 30 seconds among the 23 languages Judith is tested in; `language="da"` sets it, also to others that
+  Whisper knows. Use a `Router` for languages other than English.
+- **Silence and noise:** a recording without speech raises `judith.audio.NoSpeech` (a `ValueError`) instead of an invented answer. Speech
+  models hear words in noise; sentences the model is unsure of are left out, but a few wrong words can remain. `transcript` shows what Judith read.
+- **Lost on the way:** tone of voice, sounds, and who said what. Names, numbers and unusual words are misheard most often.
+- **Other options** (`thresholds`, `heads`, `min_confidence`, ...) work as in `predict_long`. The confidence does not include the risk of a
+  misheard word.
+
 ## ONNX (no PyTorch at run time)
 
 ```
@@ -238,6 +290,8 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **ONNX:** `--backend onnx` serves an exported model without PyTorch.
 - **Two languages:** `--multilingual ML_MODEL` holds both models and routes each state (`POST /route` shows the
   choice; a request may force `"model": "english"` or `"multilingual"`).
+- **Recordings:** `--audio` loads the speech model too; `POST /predict_audio` takes `"audio"`, the file base64-encoded (requests up to
+  40 MB), and optionally `"language"`.
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
 Docker (CPU; the model folder is mounted, not built in):
@@ -252,6 +306,7 @@ docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/
 ```
 judith MODEL --questions questions.json --state '{"email": "..."}'      # one state, pretty JSON out
 judith MODEL --questions questions.json --states states.jsonl --fast    # one state per line, one JSON per line out
+judith MODEL --questions support --audio call.mp3                      # ready-made questions about a recording
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with

@@ -526,4 +526,10 @@ class Base:
         return {t: {**fit_thresholds(conf[t], right[t], target_accuracy, max_escalate_accuracy),
                     "set": fit_set(p_right[t], coverage)} for t in conf if len(conf[t]) >= 30}
 
+    def predict_audio(self, audio, questions, language: str = None, sampling_rate: int = None, listener=None, **kw) -> Dict[str, Any]:
+        """Write down a recording (path, bytes or waveform), then predict_long on its words; adds "transcript". Raises
+        audio.NoSpeech (a ValueError) if nothing is said. See judith/audio.py; needs judith[audio]."""
+        from .audio import predict_audio
+        return predict_audio(self, audio, questions, language, sampling_rate, listener, **kw)
+
     system_one = predict  # Laya's name for the same call

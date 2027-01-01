@@ -6,15 +6,17 @@
 --state / each line of --states may be JSON (an object or list) or plain text. Options: --device cuda|cpu,
 --fast (read each state once instead of twice), --cpu-bf16, --min-confidence X (mark answers below X as abstain),
 --long (read a long --state in overlapping windows instead of cutting it).
+--questions also takes a ready-made set (email, support, moderation, guard, model_choice); --audio FILE a recording.
 Serve over HTTP with: judith-serve MODEL [--port 8000].
 Export for onnxruntime (no PyTorch needed afterwards): judith export-onnx MODEL [--out DIR]; then --backend onnx.
 Learn from labelled examples: judith fit MODEL examples.jsonl --out heads.npz; then --heads heads.npz.
 """
 import argparse
 import json
+import os
 import sys
 
-from . import load, load_heads
+from . import load, load_heads, questions
 
 
 def _state(s):
@@ -23,6 +25,14 @@ def _state(s):
         return v if isinstance(v, (dict, list)) else s
     except ValueError:
         return s
+
+
+def _questions(s):
+    """A JSON file, or the name of a ready-made set."""
+    if not os.path.exists(s) and not s.endswith(".json"):
+        return questions(s)
+    with open(s, encoding="utf8") as f:
+        return json.load(f)
 
 
 def export_onnx(argv):
@@ -62,10 +72,13 @@ def main(argv=None):
         return export_onnx(argv[1:])
     ap = argparse.ArgumentParser(prog="python -m judith", description="Typed decisions with a Judith model.")
     ap.add_argument("model", help="model folder (made by export_model.py)")
-    ap.add_argument("--questions", required=True, help="JSON file: {question_id: question}")
+    ap.add_argument("--questions", required=True,
+                    help="JSON file {question_id: question}, or a ready-made set: email, support, moderation, guard, model_choice")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--state", help="one state: JSON or plain text")
     g.add_argument("--states", help="file with one state per line (JSON or plain text)")
+    g.add_argument("--audio", help="a recording (needs judith[audio])")
+    ap.add_argument("--language", default=None, help="language spoken in --audio, such as en (default: recognised)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--cpu-bf16", action="store_true")
@@ -74,19 +87,22 @@ def main(argv=None):
     ap.add_argument("--long", action="store_true", help="windows over a long --state (not with --states)")
     ap.add_argument("--heads", default=None, help="file from `judith fit`")
     a = ap.parse_args(argv)
-    questions = json.load(open(a.questions, encoding="utf8"))
+    qs = _questions(a.questions)
     if a.backend == "onnx":
         model = load(a.model, backend="onnx")
     else:
         model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16)
     kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None}
+    if a.audio is not None:
+        print(json.dumps(model.predict_audio(a.audio, qs, language=a.language, **kw), ensure_ascii=False, indent=1))
+        return
     if a.state is not None:
         fn = model.predict_long if a.long else model.predict
-        out = fn(_state(a.state), questions, **kw)
+        out = fn(_state(a.state), qs, **kw)
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return
     states = [_state(line.rstrip("\n")) for line in open(a.states, encoding="utf8") if line.strip()]
-    for out in model.predict_batch(states, questions, **kw):
+    for out in model.predict_batch(states, qs, **kw):
         sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
 
 

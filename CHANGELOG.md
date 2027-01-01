@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- `predict_audio` on every model and the `Router`: a Whisper model writes down a recording, Judith answers from the text. Also
+  `judith --audio FILE`, `judith-serve --audio` with `POST /predict_audio`, and `judith.Listener`; extra `judith[audio]`.
+- `judith.questions(name)`: ready-made questions for email, support, moderation, guard and model_choice, also by name on the command line
+  and the server.
+- Tests for both, and nine short example programs in `examples/`.
 - Licences: Apache-2.0 for the code, CC BY-NC 4.0 for the model weights. `NOTICE` and `CITATION.cff` added.
 - New models: `judith-v2` (English, built on `vllm-sr/vela3.1-fast`) and `judith-ml-v2` (other languages, built on mmBERT-base), both format 2.
   Results: [docs/results.md](docs/results.md); those of judith-v1 moved to [docs/results-v1.md](docs/results-v1.md).

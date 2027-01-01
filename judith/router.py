@@ -154,4 +154,10 @@ class Router:
                     out[i] = r
         return out
 
+    def predict_audio(self, audio, questions, language: str = None, sampling_rate: int = None, listener=None, **kw) -> Dict[str, Any]:
+        """Write down a recording (path, bytes or waveform), then predict_long on its words; adds "transcript". Raises
+        audio.NoSpeech (a ValueError) if nothing is said. See judith/audio.py; needs judith[audio]."""
+        from .audio import predict_audio
+        return predict_audio(self, audio, questions, language, sampling_rate, listener, **kw)
+
     system_one = predict

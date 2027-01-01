@@ -13,7 +13,7 @@ jobs:
       - name: Install (CPU PyTorch)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]"
+          pip install -e ".[dev,audio]"
       - name: Lint
         run: ruff check judith eval tests examples
       - name: Unit tests (no model weights; tests/test_api.py skips without a model folder)

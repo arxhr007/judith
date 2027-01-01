@@ -12,10 +12,11 @@ and numpy only.
 import os
 
 from .fit import load_heads
+from .presets import questions
 from .router import Router, detect
 
 __version__ = "0.1.0"
-__all__ = ["Judith", "JudithOnnx", "Router", "detect", "load", "load_heads", "__version__"]
+__all__ = ["Judith", "JudithOnnx", "Listener", "Router", "detect", "load", "load_heads", "questions", "__version__"]
 
 
 def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool = False, backend: str = "torch",
@@ -49,4 +50,7 @@ def __getattr__(name):
     if name == "JudithOnnx":
         from .onnx_backend import JudithOnnx
         return JudithOnnx
+    if name == "Listener":
+        from .audio import Listener
+        return Listener
     raise AttributeError(f"module 'judith' has no attribute {name!r}")

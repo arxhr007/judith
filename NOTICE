@@ -15,4 +15,7 @@ The models are built on work by others:
 
 These parts keep their original licences. The question format follows Laya: https://github.com/NandhaKishorM/laya
 
+`predict_audio` downloads whisper-large-v3-turbo by OpenAI, MIT, on first use; it is not part of this repository:
+https://huggingface.co/openai/whisper-large-v3-turbo
+
 The wordmark in assets/ is drawn with the typeface Geist by Vercel and basement.studio, SIL Open Font License 1.1.
