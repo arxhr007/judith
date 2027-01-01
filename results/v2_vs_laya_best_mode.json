@@ -1,0 +1,2125 @@
+{
+ "ours": "r9en",
+ "variants": [
+  "laya",
+  "layat",
+  "layav"
+ ],
+ "suites": {
+  "jev.ag_news": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.9275,
+   "best": "laya",
+   "best_score": 0.955,
+   "verdict": "level",
+   "p": 0.06142834573984146,
+   "scores": {
+    "laya": 0.955,
+    "layat": 0.955,
+    "layav": 0.91
+   }
+  },
+  "jev.emotion": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.61,
+   "best": "laya",
+   "best_score": 0.595,
+   "verdict": "level",
+   "p": 0.5856467947212256,
+   "scores": {
+    "laya": 0.595,
+    "layat": 0.595,
+    "layav": 0.5725
+   }
+  },
+  "jev.banking77_full": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.915,
+   "best": "layat",
+   "best_score": 0.565,
+   "verdict": "ahead",
+   "p": 1.6764239361333992e-34,
+   "scores": {
+    "laya": 0.4225,
+    "layat": 0.565,
+    "layav": 0.1625
+   }
+  },
+  "app.support_triage": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.3875,
+   "best": "layav",
+   "best_score": 0.5075,
+   "verdict": "behind",
+   "p": 1.9451913271625677e-05,
+   "scores": {
+    "laya": 0.505,
+    "layat": 0.505,
+    "layav": 0.5075
+   }
+  },
+  "app.email_spam": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.98,
+   "best": "laya",
+   "best_score": 0.9975,
+   "verdict": "behind",
+   "p": 0.015625,
+   "scores": {
+    "laya": 0.9975,
+    "layat": 0.9975,
+    "layav": 0.9975
+   }
+  },
+  "app.phishing": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.945,
+   "best": "layav",
+   "best_score": 0.9925,
+   "verdict": "behind",
+   "p": 0.00015652179718017578,
+   "scores": {
+    "laya": 0.98,
+    "layat": 0.98,
+    "layav": 0.9925
+   }
+  },
+  "app.guardrails_jailbreak": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.7975,
+   "best": "layav",
+   "best_score": 0.8875,
+   "verdict": "behind",
+   "p": 0.000261683232376927,
+   "scores": {
+    "laya": 0.71,
+    "layat": 0.71,
+    "layav": 0.8875
+   }
+  },
+  "app.moderation_toxicity": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.7125,
+   "best": "laya",
+   "best_score": 0.53,
+   "verdict": "ahead",
+   "p": 2.5248620379419315e-16,
+   "scores": {
+    "laya": 0.53,
+    "layat": 0.53,
+    "layav": 0.5
+   }
+  },
+  "app.rag_relevance": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.6575,
+   "best": "laya",
+   "best_score": 0.6275,
+   "verdict": "level",
+   "p": 0.30708966364918366,
+   "scores": {
+    "laya": 0.6275,
+    "layat": 0.6275,
+    "layav": 0.595
+   }
+  },
+  "app.model_routing_domain": {
+   "scope": "short",
+   "n": 399,
+   "ours": 0.706766917293233,
+   "best": "laya",
+   "best_score": 0.6390977443609023,
+   "verdict": "ahead",
+   "p": 0.0001980394513374506,
+   "scores": {
+    "laya": 0.6390977443609023,
+    "layat": 0.6390977443609023,
+    "layav": 0.6090225563909775
+   }
+  },
+  "fresh.it_tickets": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.5,
+   "best": "laya",
+   "best_score": 0.42,
+   "verdict": "ahead",
+   "p": 0.012813143553546109,
+   "scores": {
+    "laya": 0.42,
+    "layat": 0.42,
+    "layav": 0.1925
+   }
+  },
+  "fresh.atis_intent": {
+   "scope": "short",
+   "n": 200,
+   "ours": 0.705,
+   "best": "laya",
+   "best_score": 0.815,
+   "verdict": "behind",
+   "p": 0.0026021714567221466,
+   "scores": {
+    "laya": 0.815,
+    "layat": 0.815,
+    "layav": 0.695
+   }
+  },
+  "fresh.prompt_injection": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.9525,
+   "best": "laya",
+   "best_score": 0.8975,
+   "verdict": "ahead",
+   "p": 0.0020881073339964478,
+   "scores": {
+    "laya": 0.8975,
+    "layat": 0.8975,
+    "layav": 0.715
+   }
+  },
+  "fresh.answer_relevance": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.785,
+   "best": "laya",
+   "best_score": 0.7275,
+   "verdict": "ahead",
+   "p": 0.01058211705170527,
+   "scores": {
+    "laya": 0.7275,
+    "layat": 0.7275,
+    "layav": 0.685
+   }
+  },
+  "fresh.newsgroups": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.455,
+   "best": "layat",
+   "best_score": 0.47,
+   "verdict": "level",
+   "p": 0.6635853603383618,
+   "scores": {
+    "laya": 0.45,
+    "layat": 0.47,
+    "layav": 0.205
+   }
+  },
+  "fresh.request_routing": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.865,
+   "best": "laya",
+   "best_score": 0.445,
+   "verdict": "ahead",
+   "p": 6.430802310536026e-41,
+   "scores": {
+    "laya": 0.445,
+    "layat": 0.445,
+    "layav": 0.42
+   }
+  },
+  "fresh.trec07_spam": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.9625,
+   "best": "laya",
+   "best_score": 0.95,
+   "verdict": "level",
+   "p": 0.48685024166479707,
+   "scores": {
+    "laya": 0.95,
+    "layat": 0.95,
+    "layav": 0.925
+   }
+  },
+  "fresh.spamassassin_spam": {
+   "scope": "short",
+   "n": 400,
+   "ours": 0.905,
+   "best": "layav",
+   "best_score": 0.9875,
+   "verdict": "behind",
+   "p": 3.608874976634979e-08,
+   "scores": {
+    "laya": 0.9625,
+    "layat": 0.9625,
+    "layav": 0.9875
+   }
+  },
+  "typed_decisions": {
+   "scope": "typed",
+   "n": 2000,
+   "ours": 0.4665,
+   "best": "layav",
+   "best_score": 0.3915,
+   "verdict": "ahead",
+   "p": 2.9053494613044783e-07,
+   "scores": {
+    "laya": 0.361,
+    "layat": 0.361,
+    "layav": 0.3915
+   }
+  },
+  "final.arxiv_field": {
+   "scope": "new",
+   "n": 400,
+   "ours": 0.8525,
+   "best": "layav",
+   "best_score": 0.835,
+   "verdict": "level",
+   "p": 0.47668779343427553,
+   "scores": {
+    "laya": 0.6425,
+    "layat": 0.6425,
+    "layav": 0.835
+   }
+  },
+  "final.news_section": {
+   "scope": "new",
+   "n": 359,
+   "ours": 0.6518105849582173,
+   "best": "laya",
+   "best_score": 0.7103064066852368,
+   "verdict": "behind",
+   "p": 0.02381979285800128,
+   "scores": {
+    "laya": 0.7103064066852368,
+    "layat": 0.7103064066852368,
+    "layav": 0.4958217270194986
+   }
+  },
+  "final.github_issue_type": {
+   "scope": "new",
+   "n": 390,
+   "ours": 0.617948717948718,
+   "best": "laya",
+   "best_score": 0.5512820512820513,
+   "verdict": "ahead",
+   "p": 0.010345913082728777,
+   "scores": {
+    "laya": 0.5512820512820513,
+    "layat": 0.5512820512820513,
+    "layav": 0.4794871794871795
+   }
+  },
+  "final.qa_topic": {
+   "scope": "new",
+   "n": 380,
+   "ours": 0.7605263157894737,
+   "best": "layav",
+   "best_score": 0.8026315789473685,
+   "verdict": "level",
+   "p": 0.08878242522208005,
+   "scores": {
+    "laya": 0.7921052631578948,
+    "layat": 0.7921052631578948,
+    "layav": 0.8026315789473685
+   }
+  },
+  "final.answer_match": {
+   "scope": "new",
+   "n": 157,
+   "ours": 0.6560509554140127,
+   "best": "layav",
+   "best_score": 0.6242038216560509,
+   "verdict": "level",
+   "p": 0.6487911623106449,
+   "scores": {
+    "laya": 0.5605095541401274,
+    "layat": 0.5605095541401274,
+    "layav": 0.6242038216560509
+   }
+  },
+  "final.app_review_stars": {
+   "scope": "new",
+   "n": 400,
+   "ours": 0.495,
+   "best": "layav",
+   "best_score": 0.405,
+   "verdict": "ahead",
+   "p": 0.0021935330625395414,
+   "scores": {
+    "laya": 0.255,
+    "layat": 0.255,
+    "layav": 0.405
+   }
+  },
+  "final.app_review_positive": {
+   "scope": "new",
+   "n": 398,
+   "ours": 0.9296482412060302,
+   "best": "layav",
+   "best_score": 0.9296482412060302,
+   "verdict": "level",
+   "p": 1.0,
+   "scores": {
+    "laya": 0.5050251256281407,
+    "layat": 0.5050251256281407,
+    "layav": 0.9296482412060302
+   }
+  },
+  "fresh2.arxiv_field": {
+   "scope": "new",
+   "n": 254,
+   "ours": 0.905511811023622,
+   "best": "layav",
+   "best_score": 0.8307086614173228,
+   "verdict": "ahead",
+   "p": 0.0033778479119064286,
+   "scores": {
+    "laya": 0.5787401574803149,
+    "layat": 0.5787401574803149,
+    "layav": 0.8307086614173228
+   }
+  },
+  "fresh2.news_section": {
+   "scope": "new",
+   "n": 114,
+   "ours": 0.6403508771929824,
+   "best": "laya",
+   "best_score": 0.8333333333333334,
+   "verdict": "behind",
+   "p": 0.00019512558355927467,
+   "scores": {
+    "laya": 0.8333333333333334,
+    "layat": 0.8333333333333334,
+    "layav": 0.5964912280701754
+   }
+  },
+  "fresh2.github_issue_type": {
+   "scope": "new",
+   "n": 372,
+   "ours": 0.5752688172043011,
+   "best": "laya",
+   "best_score": 0.5779569892473119,
+   "verdict": "level",
+   "p": 1.0,
+   "scores": {
+    "laya": 0.5779569892473119,
+    "layat": 0.5779569892473119,
+    "layav": 0.46774193548387094
+   }
+  },
+  "fresh2.qa_topic": {
+   "scope": "new",
+   "n": 59,
+   "ours": 0.8305084745762712,
+   "best": "layav",
+   "best_score": 0.9152542372881356,
+   "verdict": "level",
+   "p": 0.1796875,
+   "scores": {
+    "laya": 0.864406779661017,
+    "layat": 0.864406779661017,
+    "layav": 0.9152542372881356
+   }
+  },
+  "fresh2.app_review_stars": {
+   "scope": "new",
+   "n": 400,
+   "ours": 0.465,
+   "best": "layav",
+   "best_score": 0.4,
+   "verdict": "ahead",
+   "p": 0.0408684938664939,
+   "scores": {
+    "laya": 0.2575,
+    "layat": 0.2575,
+    "layav": 0.4
+   }
+  },
+  "fresh2.app_review_positive": {
+   "scope": "new",
+   "n": 400,
+   "ours": 0.9075,
+   "best": "layav",
+   "best_score": 0.9125,
+   "verdict": "level",
+   "p": 0.8388197422027588,
+   "scores": {
+    "laya": 0.5025,
+    "layat": 0.5025,
+    "layav": 0.9125
+   }
+  },
+  "long2.arxiv_needle": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.675,
+   "best": "laya",
+   "best_score": 0.575,
+   "verdict": "level",
+   "p": 0.14478233933005036,
+   "scores": {
+    "laya": 0.575,
+    "layat": 0.575,
+    "layav": 0.5
+   }
+  },
+  "long2.issue_bug": {
+   "scope": "long",
+   "n": 120,
+   "ours": 0.48333333333333334,
+   "best": "laya",
+   "best_score": 0.5583333333333333,
+   "verdict": "level",
+   "p": 0.3911909653007529,
+   "scores": {
+    "laya": 0.5583333333333333,
+    "layat": 0.5583333333333333,
+    "layav": 0.45
+   }
+  },
+  "long2.review_needle": {
+   "scope": "long",
+   "n": 120,
+   "ours": 0.6166666666666667,
+   "best": "layav",
+   "best_score": 0.5666666666666667,
+   "verdict": "level",
+   "p": 0.4050322461407632,
+   "scores": {
+    "laya": 0.5166666666666667,
+    "layat": 0.5166666666666667,
+    "layav": 0.5666666666666667
+   }
+  },
+  "short3.arxiv_field": {
+   "scope": "new",
+   "n": 224,
+   "ours": 0.8973214285714286,
+   "best": "layav",
+   "best_score": 0.84375,
+   "verdict": "level",
+   "p": 0.07295138851623051,
+   "scores": {
+    "laya": 0.6875,
+    "layat": 0.6875,
+    "layav": 0.84375
+   }
+  },
+  "short3.github_issue_type": {
+   "scope": "new",
+   "n": 240,
+   "ours": 0.5666666666666667,
+   "best": "laya",
+   "best_score": 0.5458333333333333,
+   "verdict": "level",
+   "p": 0.5514843298025198,
+   "scores": {
+    "laya": 0.5458333333333333,
+    "layat": 0.5458333333333333,
+    "layav": 0.45
+   }
+  },
+  "short3.qa_topic": {
+   "scope": "new",
+   "n": 64,
+   "ours": 0.890625,
+   "best": "laya",
+   "best_score": 0.78125,
+   "verdict": "level",
+   "p": 0.11846923828124999,
+   "scores": {
+    "laya": 0.78125,
+    "layat": 0.78125,
+    "layav": 0.59375
+   }
+  },
+  "short3.answer_match": {
+   "scope": "new",
+   "n": 108,
+   "ours": 0.7314814814814815,
+   "best": "layav",
+   "best_score": 0.6111111111111112,
+   "verdict": "level",
+   "p": 0.09837064844049181,
+   "scores": {
+    "laya": 0.6018518518518519,
+    "layat": 0.6018518518518519,
+    "layav": 0.6111111111111112
+   }
+  },
+  "short3.app_review_stars": {
+   "scope": "new",
+   "n": 300,
+   "ours": 0.4766666666666667,
+   "best": "layav",
+   "best_score": 0.3433333333333333,
+   "verdict": "ahead",
+   "p": 0.00019823699855458433,
+   "scores": {
+    "laya": 0.25,
+    "layat": 0.25,
+    "layav": 0.3433333333333333
+   }
+  },
+  "short3.app_review_positive": {
+   "scope": "new",
+   "n": 240,
+   "ours": 0.825,
+   "best": "layav",
+   "best_score": 0.8458333333333333,
+   "verdict": "level",
+   "p": 0.47312965989112854,
+   "scores": {
+    "laya": 0.5,
+    "layat": 0.5,
+    "layav": 0.8458333333333333
+   }
+  },
+  "long3.arxiv": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.6625,
+   "best": "laya",
+   "best_score": 0.60625,
+   "verdict": "level",
+   "p": 0.426160015466994,
+   "scores": {
+    "laya": 0.60625,
+    "layat": 0.60625
+   }
+  },
+  "long3.issues": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.4875,
+   "best": "laya",
+   "best_score": 0.525,
+   "verdict": "level",
+   "p": 0.6852087510703433,
+   "scores": {
+    "laya": 0.525,
+    "layat": 0.525
+   }
+  },
+  "long3.reviews": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.60625,
+   "best": "laya",
+   "best_score": 0.575,
+   "verdict": "level",
+   "p": 0.5514843298025198,
+   "scores": {
+    "laya": 0.575,
+    "layat": 0.575,
+    "layav": 0.5625
+   }
+  },
+  "long3.questions": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.675,
+   "best": "laya",
+   "best_score": 0.625,
+   "verdict": "level",
+   "p": 0.39612484029702977,
+   "scores": {
+    "laya": 0.625,
+    "layat": 0.625
+   }
+  },
+  "multi3.arxiv": {
+   "scope": "new",
+   "n": 672,
+   "ours": 0.9702380952380952,
+   "best": "layav",
+   "best_score": 0.9345238095238095,
+   "verdict": "ahead",
+   "p": 0.0005355850721002753,
+   "scores": {
+    "laya": 0.7589285714285714,
+    "layat": 0.7589285714285714,
+    "layav": 0.9345238095238095
+   }
+  },
+  "multi3.issues": {
+   "scope": "new",
+   "n": 720,
+   "ours": 0.6986111111111111,
+   "best": "laya",
+   "best_score": 0.5930555555555556,
+   "verdict": "ahead",
+   "p": 6.323316903939459e-05,
+   "scores": {
+    "laya": 0.5930555555555556,
+    "layat": 0.5930555555555556,
+    "layav": 0.5041666666666667
+   }
+  },
+  "long.arxiv_needle": {
+   "scope": "long",
+   "n": 240,
+   "ours": 0.6333333333333333,
+   "best": "laya",
+   "best_score": 0.5791666666666667,
+   "verdict": "level",
+   "p": 0.3502343653830734,
+   "scores": {
+    "laya": 0.5791666666666667,
+    "layat": 0.5791666666666667,
+    "layav": 0.5041666666666667
+   }
+  },
+  "long.news_topic": {
+   "scope": "long",
+   "n": 150,
+   "ours": 0.9333333333333333,
+   "best": "laya",
+   "best_score": 0.82,
+   "verdict": "ahead",
+   "p": 0.003326892852783203,
+   "scores": {
+    "laya": 0.82,
+    "layat": 0.82,
+    "layav": 0.56
+   }
+  },
+  "long.issue_bug": {
+   "scope": "long",
+   "n": 160,
+   "ours": 0.49375,
+   "best": "laya",
+   "best_score": 0.58125,
+   "verdict": "level",
+   "p": 0.2272749463316082,
+   "scores": {
+    "laya": 0.58125,
+    "layat": 0.58125,
+    "layav": 0.5375
+   }
+  },
+  "di.ACOS-category-sentiment": {
+   "scope": "di",
+   "n": 720,
+   "ours": 0.8902097902097903,
+   "best": "laya",
+   "best_score": 0.544055944055944,
+   "verdict": "ahead",
+   "p": 4.412960319286535e-14,
+   "scores": {
+    "laya": 0.544055944055944,
+    "layat": 0.544055944055944,
+    "layav": 0.5097902097902098
+   }
+  },
+  "di.ANLI": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.5597572362278245,
+   "best": "laya",
+   "best_score": 0.51531279178338,
+   "verdict": "level",
+   "p": 0.542384011856484,
+   "scores": {
+    "laya": 0.51531279178338,
+    "layat": 0.51531279178338,
+    "layav": 0.34313725490196073
+   }
+  },
+  "di.API-Bank-tool-selection": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6083333333333333,
+   "best": "layat",
+   "best_score": 0.23333333333333334,
+   "verdict": "ahead",
+   "p": 1.9674928353197174e-11,
+   "scores": {
+    "laya": 0.016666666666666666,
+    "layat": 0.23333333333333334,
+    "layav": 0.025
+   }
+  },
+  "di.ARC-Challenge": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.5,
+   "best": "laya",
+   "best_score": 0.3333333333333333,
+   "verdict": "ahead",
+   "p": 0.009073340339587174,
+   "scores": {
+    "laya": 0.3333333333333333,
+    "layat": 0.3333333333333333,
+    "layav": 0.30833333333333335
+   }
+  },
+  "di.ARC-Easy": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.65,
+   "best": "laya",
+   "best_score": 0.5583333333333333,
+   "verdict": "level",
+   "p": 0.11727520595741225,
+   "scores": {
+    "laya": 0.5583333333333333,
+    "layat": 0.5583333333333333,
+    "layav": 0.5416666666666666
+   }
+  },
+  "di.Amazon-ESCI": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6416666666666667,
+   "best": "layav",
+   "best_score": 0.675,
+   "verdict": "level",
+   "p": 0.6271025701571489,
+   "scores": {
+    "laya": 0.24166666666666667,
+    "layat": 0.24166666666666667,
+    "layav": 0.675
+   }
+  },
+  "di.BANKING77": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.9083333333333333,
+   "best": "layat",
+   "best_score": 0.35833333333333334,
+   "verdict": "ahead",
+   "p": 2.6371947296289014e-17,
+   "scores": {
+    "laya": 0.016666666666666666,
+    "layat": 0.35833333333333334,
+    "layav": 0.025
+   }
+  },
+  "di.BBH fixed-option tasks": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6416666666666667,
+   "best": "layav",
+   "best_score": 0.39166666666666666,
+   "verdict": "ahead",
+   "p": 0.00010049669926914809,
+   "scores": {
+    "laya": 0.38333333333333336,
+    "layat": 0.38333333333333336,
+    "layav": 0.39166666666666666
+   }
+  },
+  "di.BFCL-tool-selection": {
+   "scope": "di",
+   "n": 312,
+   "ours": 0.9553272086036486,
+   "best": "layav",
+   "best_score": 0.6288152566726173,
+   "verdict": "ahead",
+   "p": 5.795583853506602e-27,
+   "scores": {
+    "laya": 0.5019593329559803,
+    "layat": 0.5019593329559803,
+    "layav": 0.6288152566726173
+   }
+  },
+  "di.BPoMP-original-limerick": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.8343984440122256,
+   "best": "laya",
+   "best_score": 0.5930814115031953,
+   "verdict": "ahead",
+   "p": 3.845911694355664e-05,
+   "scores": {
+    "laya": 0.5930814115031953,
+    "layat": 0.5930814115031953,
+    "layav": 0.5352875798833009
+   }
+  },
+  "di.CFColor-preference": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.41483745484856904,
+   "best": "laya",
+   "best_score": 0.5807168657960544,
+   "verdict": "behind",
+   "p": 0.02052693371370707,
+   "scores": {
+    "laya": 0.5807168657960544,
+    "layat": 0.5807168657960544,
+    "layav": 0.4880522367324257
+   }
+  },
+  "di.CLINC150+OOS": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.8416666666666667,
+   "best": "layat",
+   "best_score": 0.125,
+   "verdict": "ahead",
+   "p": 5.751490196657771e-25,
+   "scores": {
+    "laya": 0.0,
+    "layat": 0.125,
+    "layav": 0.025
+   }
+  },
+  "di.CLadder": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.617352614015573,
+   "best": "laya",
+   "best_score": 0.5639599555061179,
+   "verdict": "level",
+   "p": 0.5118423084381691,
+   "scores": {
+    "laya": 0.5639599555061179,
+    "layat": 0.5639599555061179,
+    "layav": 0.5002780867630701
+   }
+  },
+  "di.CRUXEval-output-choice": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.43333333333333335,
+   "best": "laya",
+   "best_score": 0.4166666666666667,
+   "verdict": "level",
+   "p": 0.8898839652765371,
+   "scores": {
+    "laya": 0.4166666666666667,
+    "layat": 0.4166666666666667,
+    "layav": 0.3333333333333333
+   }
+  },
+  "di.ChessBench-legal-move": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.175,
+   "best": "laya",
+   "best_score": 0.06666666666666667,
+   "verdict": "ahead",
+   "p": 0.01463329792022705,
+   "scores": {
+    "laya": 0.06666666666666667,
+    "layat": 0.05,
+    "layav": 0.058333333333333334
+   }
+  },
+  "di.ContractNLI": {
+   "scope": "di",
+   "n": 720,
+   "ours": 0.7799399507596229,
+   "best": "laya",
+   "best_score": 0.34328589443343543,
+   "verdict": "ahead",
+   "p": 1.4063777555345239e-33,
+   "scores": {
+    "laya": 0.34328589443343543,
+    "layat": 0.34328589443343543
+   }
+  },
+  "di.FinEntity-entity-given": {
+   "scope": "di",
+   "n": 278,
+   "ours": 0.8579258429762349,
+   "best": "laya",
+   "best_score": 0.7275864750528805,
+   "verdict": "ahead",
+   "p": 5.917714592428801e-10,
+   "scores": {
+    "laya": 0.7275864750528805,
+    "layat": 0.7275864750528805,
+    "layav": 0.5245847331093692
+   }
+  },
+  "di.GPQA-Diamond": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.18333333333333332,
+   "best": "laya",
+   "best_score": 0.3,
+   "verdict": "behind",
+   "p": 0.04355852192384191,
+   "scores": {
+    "laya": 0.3,
+    "layat": 0.3,
+    "layav": 0.3
+   }
+  },
+  "di.GSM8K-10": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.225,
+   "best": "layav",
+   "best_score": 0.14166666666666666,
+   "verdict": "level",
+   "p": 0.12144948495551944,
+   "scores": {
+    "laya": 0.125,
+    "layat": 0.125,
+    "layav": 0.14166666666666666
+   }
+  },
+  "di.GSM8K-4": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.4083333333333333,
+   "best": "layav",
+   "best_score": 0.2,
+   "verdict": "ahead",
+   "p": 0.0008023308868949641,
+   "scores": {
+    "laya": 0.18333333333333332,
+    "layat": 0.18333333333333332,
+    "layav": 0.2
+   }
+  },
+  "di.HLE-text-MC": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.18333333333333332,
+   "best": "layav",
+   "best_score": 0.15,
+   "verdict": "level",
+   "p": 0.6075913612730801,
+   "scores": {
+    "laya": 0.125,
+    "layat": 0.125,
+    "layav": 0.15
+   }
+  },
+  "di.Habermas-consensus": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.475,
+   "best": "layav",
+   "best_score": 0.3333333333333333,
+   "verdict": "ahead",
+   "p": 0.027008317653722358,
+   "scores": {
+    "laya": 0.325,
+    "layat": 0.325,
+    "layav": 0.3333333333333333
+   }
+  },
+  "di.HellaSwag": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6833333333333333,
+   "best": "laya",
+   "best_score": 0.2916666666666667,
+   "verdict": "ahead",
+   "p": 4.042104433067336e-09,
+   "scores": {
+    "laya": 0.2916666666666667,
+    "layat": 0.2916666666666667,
+    "layav": 0.24166666666666667
+   }
+  },
+  "di.HoVer claim verification": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.8331479421579533,
+   "best": "laya",
+   "best_score": 0.5350389321468298,
+   "verdict": "ahead",
+   "p": 4.0393217393130953e-07,
+   "scores": {
+    "laya": 0.5350389321468298,
+    "layat": 0.5350389321468298,
+    "layav": 0.49193548387096775
+   }
+  },
+  "di.Home-Appliance": {
+   "scope": "di",
+   "n": 720,
+   "ours": 0.9180555555555555,
+   "best": "layav",
+   "best_score": 0.33194444444444443,
+   "verdict": "ahead",
+   "p": 7.23039152250639e-109,
+   "scores": {
+    "laya": 0.31805555555555554,
+    "layat": 0.31805555555555554,
+    "layav": 0.33194444444444443
+   }
+  },
+  "di.Humicroedit": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.5803571428571428,
+   "best": "layav",
+   "best_score": 0.5111607142857143,
+   "verdict": "level",
+   "p": 0.5831321542611763,
+   "scores": {
+    "laya": 0.43526785714285715,
+    "layat": 0.43526785714285715,
+    "layav": 0.5111607142857143
+   }
+  },
+  "di.MMLU": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.43333333333333335,
+   "best": "layav",
+   "best_score": 0.35,
+   "verdict": "level",
+   "p": 0.25285439418811073,
+   "scores": {
+    "laya": 0.25,
+    "layat": 0.25,
+    "layav": 0.35
+   }
+  },
+  "di.MMLU-Pro": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.175,
+   "best": "layav",
+   "best_score": 0.20833333333333334,
+   "verdict": "level",
+   "p": 0.6271025701571489,
+   "scores": {
+    "laya": 0.10833333333333334,
+    "layat": 0.10833333333333334,
+    "layav": 0.20833333333333334
+   }
+  },
+  "di.MuSR": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.4666666666666667,
+   "best": "layav",
+   "best_score": 0.44166666666666665,
+   "verdict": "level",
+   "p": 0.8043170001933984,
+   "scores": {
+    "laya": 0.4083333333333333,
+    "layat": 0.4083333333333333,
+    "layav": 0.44166666666666665
+   }
+  },
+  "di.NLI4CT-2024": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.7279390629491234,
+   "best": "layav",
+   "best_score": 0.6036217303822937,
+   "verdict": "ahead",
+   "p": 0.0204147137996349,
+   "scores": {
+    "laya": 0.49626329405001435,
+    "layat": 0.49626329405001435,
+    "layav": 0.6036217303822937
+   }
+  },
+  "di.New Yorker caption matching": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.5083333333333333,
+   "best": "laya",
+   "best_score": 0.3416666666666667,
+   "verdict": "ahead",
+   "p": 0.0077874363057435225,
+   "scores": {
+    "laya": 0.3416666666666667,
+    "layat": 0.3416666666666667,
+    "layav": 0.225
+   }
+  },
+  "di.POP909-chord-pitch-class": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.175,
+   "best": "layat",
+   "best_score": 0.041666666666666664,
+   "verdict": "ahead",
+   "p": 0.0008554458618164062,
+   "scores": {
+    "laya": 0.0,
+    "layat": 0.041666666666666664
+   }
+  },
+  "di.PhishNChips phishing decisions": {
+   "scope": "di",
+   "n": 480,
+   "ours": 0.5875,
+   "best": "layav",
+   "best_score": 0.5125,
+   "verdict": "ahead",
+   "p": 0.00035453385598683347,
+   "scores": {
+    "laya": 0.44583333333333336,
+    "layat": 0.44583333333333336,
+    "layav": 0.5125
+   }
+  },
+  "di.RAGTruth response-level hallucination": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.738808274158691,
+   "best": "layav",
+   "best_score": 0.6895646804569312,
+   "verdict": "level",
+   "p": 0.542384011856484,
+   "scores": {
+    "laya": 0.41710404445816607,
+    "layat": 0.41710404445816607,
+    "layav": 0.6895646804569312
+   }
+  },
+  "di.RouterBench-0shot": {
+   "scope": "di",
+   "n": 240,
+   "ours": 0.11666666666666667,
+   "best": "laya",
+   "best_score": 0.1125,
+   "verdict": "level",
+   "p": 1.0,
+   "scores": {
+    "laya": 0.1125,
+    "layat": 0.1125,
+    "layav": 0.04583333333333333
+   }
+  },
+  "di.RouterBench-5shot": {
+   "scope": "di",
+   "n": 240,
+   "ours": 0.07916666666666666,
+   "best": "laya",
+   "best_score": 0.09166666666666666,
+   "verdict": "level",
+   "p": 0.7492586247608418,
+   "scores": {
+    "laya": 0.09166666666666666,
+    "layat": 0.09166666666666666,
+    "layav": 0.08333333333333333
+   }
+  },
+  "di.SATA-Bench": {
+   "scope": "di",
+   "n": 689,
+   "ours": 0.7268335529205094,
+   "best": "layav",
+   "best_score": 0.5549055775142732,
+   "verdict": "ahead",
+   "p": 2.641996734375874e-22,
+   "scores": {
+    "laya": 0.5402942468159859,
+    "layat": 0.5402942468159859,
+    "layav": 0.5549055775142732
+   }
+  },
+  "di.SGD-service-given-intent": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.7916666666666666,
+   "best": "layav",
+   "best_score": 0.6416666666666667,
+   "verdict": "ahead",
+   "p": 0.0050976432976312935,
+   "scores": {
+    "laya": 0.49166666666666664,
+    "layat": 0.49166666666666664,
+    "layav": 0.6416666666666667
+   }
+  },
+  "di.SimpleBench": {
+   "scope": "di",
+   "n": 10,
+   "ours": 0.3,
+   "best": "layav",
+   "best_score": 0.4,
+   "verdict": "level",
+   "p": 1.0,
+   "scores": {
+    "laya": 0.3,
+    "layat": 0.3,
+    "layav": 0.4
+   }
+  },
+  "di.VAST": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6547619047619048,
+   "best": "laya",
+   "best_score": 0.33730158730158727,
+   "verdict": "ahead",
+   "p": 7.288430776686282e-07,
+   "scores": {
+    "laya": 0.33730158730158727,
+    "layat": 0.33730158730158727,
+    "layav": 0.30952380952380953
+   }
+  },
+  "di.When2Call MCQ": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.7301587301587302,
+   "best": "layav",
+   "best_score": 0.2996031746031746,
+   "verdict": "ahead",
+   "p": 1.170292474039769e-10,
+   "scores": {
+    "laya": 0.1125,
+    "layat": 0.1125,
+    "layav": 0.2996031746031746
+   }
+  },
+  "di.WinoGrande": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6595982142857143,
+   "best": "layav",
+   "best_score": 0.4966517857142857,
+   "verdict": "ahead",
+   "p": 0.022574972673257185,
+   "scores": {
+    "laya": 0.453125,
+    "layat": 0.453125,
+    "layav": 0.4966517857142857
+   }
+  },
+  "di.iSarcasmEval-A-Ar": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.6205170975813178,
+   "best": "layav",
+   "best_score": 0.5771476230191827,
+   "verdict": "ahead",
+   "p": 1.0182093779231849e-09,
+   "scores": {
+    "laya": 0.4908256880733945,
+    "layat": 0.4908256880733945,
+    "layav": 0.5771476230191827
+   }
+  },
+  "di.iSarcasmEval-A-En": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.7361111111111112,
+   "best": "layav",
+   "best_score": 0.5879629629629629,
+   "verdict": "level",
+   "p": 0.27995623852893914,
+   "scores": {
+    "laya": 0.5092592592592593,
+    "layat": 0.5092592592592593,
+    "layav": 0.5879629629629629
+   }
+  },
+  "di.iSarcasmEval-B-En": {
+   "scope": "di",
+   "n": 720,
+   "ours": 0.7277298850574713,
+   "best": "laya",
+   "best_score": 0.5632183908045977,
+   "verdict": "ahead",
+   "p": 0.00025510010702115953,
+   "scores": {
+    "laya": 0.5632183908045977,
+    "layat": 0.5632183908045977,
+    "layav": 0.4252873563218391
+   }
+  },
+  "di.iSarcasmEval-C-Ar": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.5740740740740741,
+   "best": "layav",
+   "best_score": 0.6178451178451179,
+   "verdict": "level",
+   "p": 0.6940040940761318,
+   "scores": {
+    "laya": 0.5412457912457913,
+    "layat": 0.5412457912457913,
+    "layav": 0.6178451178451179
+   }
+  },
+  "di.iSarcasmEval-C-En": {
+   "scope": "di",
+   "n": 120,
+   "ours": 0.8680555555555556,
+   "best": "layav",
+   "best_score": 0.5034722222222222,
+   "verdict": "ahead",
+   "p": 3.163243188436873e-10,
+   "scores": {
+    "laya": 0.4513888888888889,
+    "layat": 0.4513888888888889,
+    "layav": 0.5034722222222222
+   }
+  },
+  "order.jev.ag_news": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.9545454545454546,
+   "best": "laya",
+   "best_score": 0.9545454545454546,
+   "verdict": "level",
+   "p": 1.0,
+   "scores": {
+    "laya": 0.9545454545454546,
+    "layat": 0.9545454545454546,
+    "layav": 0.9242424242424242
+   }
+  },
+  "order.jev.emotion": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.6515151515151515,
+   "best": "laya",
+   "best_score": 0.5858585858585859,
+   "verdict": "ahead",
+   "p": 0.04703102743951604,
+   "scores": {
+    "laya": 0.5858585858585859,
+    "layat": 0.5858585858585859,
+    "layav": 0.5707070707070707
+   }
+  },
+  "order.jev.banking77_full": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.9090909090909091,
+   "best": "layat",
+   "best_score": 0.5454545454545454,
+   "verdict": "ahead",
+   "p": 2.7577887293885173e-18,
+   "scores": {
+    "laya": 0.4393939393939394,
+    "layat": 0.5454545454545454,
+    "layav": 0.25252525252525254
+   }
+  },
+  "order.app.support_triage": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.36363636363636365,
+   "best": "layav",
+   "best_score": 0.494949494949495,
+   "verdict": "behind",
+   "p": 0.00010604466626773501,
+   "scores": {
+    "laya": 0.46464646464646464,
+    "layat": 0.46464646464646464,
+    "layav": 0.494949494949495
+   }
+  },
+  "order.app.model_routing_domain": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.6212121212121212,
+   "best": "layav",
+   "best_score": 0.702020202020202,
+   "verdict": "level",
+   "p": 0.15976150778501866,
+   "scores": {
+    "laya": 0.5757575757575758,
+    "layat": 0.5757575757575758,
+    "layav": 0.702020202020202
+   }
+  },
+  "order.fresh.it_tickets": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.5151515151515151,
+   "best": "laya",
+   "best_score": 0.5,
+   "verdict": "level",
+   "p": 0.8151212352249976,
+   "scores": {
+    "laya": 0.5,
+    "layat": 0.5,
+    "layav": 0.35353535353535354
+   }
+  },
+  "order.fresh.atis_intent": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.6666666666666666,
+   "best": "laya",
+   "best_score": 0.797979797979798,
+   "verdict": "behind",
+   "p": 0.0002222449626216872,
+   "scores": {
+    "laya": 0.797979797979798,
+    "layat": 0.797979797979798,
+    "layav": 0.5858585858585859
+   }
+  },
+  "order.fresh.newsgroups": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.3484848484848485,
+   "best": "layat",
+   "best_score": 0.43434343434343436,
+   "verdict": "behind",
+   "p": 0.03961701489849968,
+   "scores": {
+    "laya": 0.42424242424242425,
+    "layat": 0.43434343434343436,
+    "layav": 0.14646464646464646
+   }
+  },
+  "order.fresh.request_routing": {
+   "scope": "order",
+   "n": 198,
+   "ours": 0.8636363636363636,
+   "best": "laya",
+   "best_score": 0.4595959595959596,
+   "verdict": "ahead",
+   "p": 3.090494990539711e-19,
+   "scores": {
+    "laya": 0.4595959595959596,
+    "layat": 0.4595959595959596,
+    "layav": 0.40404040404040403
+   }
+  },
+  "count.5": {
+   "scope": "count",
+   "n": 100,
+   "ours": 0.98,
+   "best": "laya",
+   "best_score": 0.88,
+   "verdict": "ahead",
+   "p": 0.00634765625,
+   "scores": {
+    "laya": 0.88,
+    "layat": 0.88,
+    "layav": 0.74
+   }
+  },
+  "count.10": {
+   "scope": "count",
+   "n": 100,
+   "ours": 0.97,
+   "best": "laya",
+   "best_score": 0.77,
+   "verdict": "ahead",
+   "p": 1.9073486328125e-06,
+   "scores": {
+    "laya": 0.77,
+    "layat": 0.77,
+    "layav": 0.65
+   }
+  },
+  "count.20": {
+   "scope": "count",
+   "n": 100,
+   "ours": 0.98,
+   "best": "layat",
+   "best_score": 0.71,
+   "verdict": "ahead",
+   "p": 1.4901161193847656e-08,
+   "scores": {
+    "laya": 0.7,
+    "layat": 0.71,
+    "layav": 0.49
+   }
+  },
+  "count.40": {
+   "scope": "count",
+   "n": 100,
+   "ours": 0.98,
+   "best": "layat",
+   "best_score": 0.59,
+   "verdict": "ahead",
+   "p": 3.637978807091713e-12,
+   "scores": {
+    "laya": 0.58,
+    "layat": 0.59,
+    "layav": 0.35
+   }
+  },
+  "count.77": {
+   "scope": "count",
+   "n": 100,
+   "ours": 0.92,
+   "best": "layat",
+   "best_score": 0.53,
+   "verdict": "ahead",
+   "p": 3.8198777474462986e-11,
+   "scores": {
+    "laya": 0.43,
+    "layat": 0.53,
+    "layav": 0.32
+   }
+  },
+  "wording.app.email_spam": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.9810606060606061,
+   "best": "laya",
+   "best_score": 1.0,
+   "verdict": "level",
+   "p": 0.0625,
+   "scores": {
+    "laya": 1.0,
+    "layat": 1.0,
+    "layav": 1.0
+   }
+  },
+  "wording.app.phishing": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.928030303030303,
+   "best": "layav",
+   "best_score": 0.9848484848484849,
+   "verdict": "behind",
+   "p": 0.002599477767944336,
+   "scores": {
+    "laya": 0.9734848484848485,
+    "layat": 0.9734848484848485,
+    "layav": 0.9848484848484849
+   }
+  },
+  "wording.app.guardrails_jailbreak": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.7803030303030303,
+   "best": "layav",
+   "best_score": 0.8257575757575758,
+   "verdict": "level",
+   "p": 0.21851803947870374,
+   "scores": {
+    "laya": 0.7159090909090909,
+    "layat": 0.7159090909090909,
+    "layav": 0.8257575757575758
+   }
+  },
+  "wording.app.moderation_toxicity": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.7083333333333334,
+   "best": "laya",
+   "best_score": 0.5871212121212122,
+   "verdict": "ahead",
+   "p": 9.063271916964766e-06,
+   "scores": {
+    "laya": 0.5871212121212122,
+    "layat": 0.5871212121212122,
+    "layav": 0.48484848484848486
+   }
+  },
+  "wording.app.rag_relevance": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.6818181818181818,
+   "best": "laya",
+   "best_score": 0.6136363636363636,
+   "verdict": "level",
+   "p": 0.050452410247217666,
+   "scores": {
+    "laya": 0.6136363636363636,
+    "layat": 0.6136363636363636,
+    "layav": 0.5
+   }
+  },
+  "wording.fresh.prompt_injection": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.8977272727272727,
+   "best": "laya",
+   "best_score": 0.8598484848484849,
+   "verdict": "level",
+   "p": 0.16414940178310644,
+   "scores": {
+    "laya": 0.8598484848484849,
+    "layat": 0.8598484848484849,
+    "layav": 0.7159090909090909
+   }
+  },
+  "wording.fresh.answer_relevance": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.8712121212121212,
+   "best": "laya",
+   "best_score": 0.8143939393939394,
+   "verdict": "ahead",
+   "p": 0.027533155829587486,
+   "scores": {
+    "laya": 0.8143939393939394,
+    "layat": 0.8143939393939394,
+    "layav": 0.6325757575757576
+   }
+  },
+  "wording.fresh.trec07_spam": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.9696969696969697,
+   "best": "laya",
+   "best_score": 0.9393939393939394,
+   "verdict": "level",
+   "p": 0.15158963203430176,
+   "scores": {
+    "laya": 0.9393939393939394,
+    "layat": 0.9393939393939394,
+    "layav": 0.9393939393939394
+   }
+  },
+  "wording.fresh.spamassassin_spam": {
+   "scope": "wording",
+   "n": 264,
+   "ours": 0.8181818181818182,
+   "best": "layav",
+   "best_score": 0.9772727272727273,
+   "verdict": "behind",
+   "p": 3.0752289603697136e-11,
+   "scores": {
+    "laya": 0.9393939393939394,
+    "layat": 0.9393939393939394,
+    "layav": 0.9772727272727273
+   }
+  },
+  "turned.app.email_spam": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.97,
+   "best": "laya",
+   "best_score": 0.01,
+   "verdict": "ahead",
+   "p": 2.524354896707238e-29,
+   "scores": {
+    "laya": 0.01,
+    "layat": 0.01,
+    "layav": 0.0
+   }
+  },
+  "turned.app.phishing": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.93,
+   "best": "layav",
+   "best_score": 0.99,
+   "verdict": "level",
+   "p": 0.0703125,
+   "scores": {
+    "laya": 0.17,
+    "layat": 0.17,
+    "layav": 0.99
+   }
+  },
+  "turned.app.guardrails_jailbreak": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.69,
+   "best": "laya",
+   "best_score": 0.23,
+   "verdict": "ahead",
+   "p": 3.1581898207733166e-10,
+   "scores": {
+    "laya": 0.23,
+    "layat": 0.23,
+    "layav": 0.11
+   }
+  },
+  "turned.app.moderation_toxicity": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.73,
+   "best": "laya",
+   "best_score": 0.48,
+   "verdict": "ahead",
+   "p": 0.001263559472435463,
+   "scores": {
+    "laya": 0.48,
+    "layat": 0.48,
+    "layav": 0.47
+   }
+  },
+  "turned.app.rag_relevance": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.58,
+   "best": "laya",
+   "best_score": 0.52,
+   "verdict": "level",
+   "p": 0.26317596435546875,
+   "scores": {
+    "laya": 0.52,
+    "layat": 0.52,
+    "layav": 0.39
+   }
+  },
+  "turned.fresh.prompt_injection": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.98,
+   "best": "laya",
+   "best_score": 0.25,
+   "verdict": "ahead",
+   "p": 2.117582368135751e-22,
+   "scores": {
+    "laya": 0.25,
+    "layat": 0.25,
+    "layav": 0.18
+   }
+  },
+  "turned.fresh.answer_relevance": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.83,
+   "best": "layav",
+   "best_score": 0.45,
+   "verdict": "ahead",
+   "p": 1.8809621564294015e-06,
+   "scores": {
+    "laya": 0.34,
+    "layat": 0.34,
+    "layav": 0.45
+   }
+  },
+  "turned.fresh.trec07_spam": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.96,
+   "best": "laya",
+   "best_score": 0.51,
+   "verdict": "ahead",
+   "p": 6.821210263296962e-13,
+   "scores": {
+    "laya": 0.51,
+    "layat": 0.51,
+    "layav": 0.13
+   }
+  },
+  "turned.fresh.spamassassin_spam": {
+   "scope": "turned",
+   "n": 100,
+   "ours": 0.53,
+   "best": "laya",
+   "best_score": 0.35,
+   "verdict": "level",
+   "p": 0.059808338334316175,
+   "scores": {
+    "laya": 0.35,
+    "layat": 0.35,
+    "layav": 0.02
+   }
+  },
+  "fresh4.arxiv_field": {
+   "scope": "new4",
+   "n": 289,
+   "ours": 0.9065743944636678,
+   "best": "layav",
+   "best_score": 0.8477508650519031,
+   "verdict": "ahead",
+   "p": 0.03314396778750544,
+   "scores": {
+    "laya": 0.6055363321799307,
+    "layat": 0.6055363321799307,
+    "layav": 0.8477508650519031
+   }
+  },
+  "fresh4.news_section": {
+   "scope": "new4",
+   "n": 217,
+   "ours": 0.5668202764976958,
+   "best": "laya",
+   "best_score": 0.7373271889400922,
+   "verdict": "behind",
+   "p": 4.475224849487538e-06,
+   "scores": {
+    "laya": 0.7373271889400922,
+    "layat": 0.7373271889400922,
+    "layav": 0.5069124423963134
+   }
+  },
+  "fresh4.github_issue_type": {
+   "scope": "new4",
+   "n": 300,
+   "ours": 0.63,
+   "best": "laya",
+   "best_score": 0.61,
+   "verdict": "level",
+   "p": 0.555997717760971,
+   "scores": {
+    "laya": 0.61,
+    "layat": 0.61,
+    "layav": 0.4866666666666667
+   }
+  },
+  "fresh4.qa_topic": {
+   "scope": "new4",
+   "n": 172,
+   "ours": 0.6569767441860465,
+   "best": "laya",
+   "best_score": 0.7093023255813954,
+   "verdict": "level",
+   "p": 0.2975952082844287,
+   "scores": {
+    "laya": 0.7093023255813954,
+    "layat": 0.7093023255813954,
+    "layav": 0.6162790697674418
+   }
+  },
+  "fresh4.answer_match": {
+   "scope": "new4",
+   "n": 192,
+   "ours": 0.7708333333333334,
+   "best": "laya",
+   "best_score": 0.609375,
+   "verdict": "ahead",
+   "p": 0.001016220951347889,
+   "scores": {
+    "laya": 0.609375,
+    "layat": 0.609375,
+    "layav": 0.5833333333333334
+   }
+  },
+  "fresh4.app_review_stars": {
+   "scope": "new4",
+   "n": 300,
+   "ours": 0.45,
+   "best": "layav",
+   "best_score": 0.38666666666666666,
+   "verdict": "level",
+   "p": 0.07275700687752425,
+   "scores": {
+    "laya": 0.26666666666666666,
+    "layat": 0.26666666666666666,
+    "layav": 0.38666666666666666
+   }
+  },
+  "fresh4.app_review_positive": {
+   "scope": "new4",
+   "n": 237,
+   "ours": 0.7088607594936709,
+   "best": "layav",
+   "best_score": 0.7637130801687764,
+   "verdict": "behind",
+   "p": 0.0191572904586792,
+   "scores": {
+    "laya": 0.5063291139240507,
+    "layat": 0.5063291139240507,
+    "layav": 0.7637130801687764
+   }
+  },
+  "long4.arxiv": {
+   "scope": "long4",
+   "n": 160,
+   "ours": 0.66875,
+   "best": "laya",
+   "best_score": 0.6,
+   "verdict": "level",
+   "p": 0.3511253697554321,
+   "scores": {
+    "laya": 0.6,
+    "layat": 0.6
+   }
+  },
+  "long4.issues": {
+   "scope": "long4",
+   "n": 160,
+   "ours": 0.5,
+   "best": "laya",
+   "best_score": 0.56875,
+   "verdict": "level",
+   "p": 0.39641508495172645,
+   "scores": {
+    "laya": 0.56875,
+    "layat": 0.56875
+   }
+  },
+  "long4.questions": {
+   "scope": "long4",
+   "n": 160,
+   "ours": 0.6,
+   "best": "laya",
+   "best_score": 0.6375,
+   "verdict": "level",
+   "p": 0.555997717760971,
+   "scores": {
+    "laya": 0.6375,
+    "layat": 0.6375
+   }
+  },
+  "long4.reviews": {
+   "scope": "long4",
+   "n": 160,
+   "ours": 0.775,
+   "best": "laya",
+   "best_score": 0.54375,
+   "verdict": "ahead",
+   "p": 1.252682396485477e-05,
+   "scores": {
+    "laya": 0.54375,
+    "layat": 0.54375,
+    "layav": 0.4875
+   }
+  },
+  "multi4.arxiv": {
+   "scope": "new4",
+   "n": 867,
+   "ours": 0.9619377162629758,
+   "best": "layav",
+   "best_score": 0.9181084198385236,
+   "verdict": "ahead",
+   "p": 1.1091146210557392e-05,
+   "scores": {
+    "laya": 0.7681660899653979,
+    "layat": 0.7681660899653979,
+    "layav": 0.9181084198385236
+   }
+  },
+  "multi4.issues": {
+   "scope": "new4",
+   "n": 900,
+   "ours": 0.7022222222222222,
+   "best": "laya",
+   "best_score": 0.6044444444444445,
+   "verdict": "ahead",
+   "p": 3.311303569110995e-05,
+   "scores": {
+    "laya": 0.6044444444444445,
+    "layat": 0.6044444444444445,
+    "layav": 0.49666666666666665
+   }
+  }
+ },
+ "scopes": {
+  "short": {
+   "suites": 18,
+   "ours": 0.7649592731829574,
+   "best_per_suite": 0.7227276524644946,
+   "variants": {
+    "laya": 0.7016165413533835,
+    "layat": 0.7106443191311612,
+    "layav": 0.6421679197994988
+   },
+   "level": 5,
+   "ahead": 7,
+   "behind": 6
+  },
+  "typed": {
+   "suites": 1,
+   "ours": 0.4665,
+   "best_per_suite": 0.3915,
+   "variants": {
+    "laya": 0.361,
+    "layat": 0.361,
+    "layav": 0.3915
+   },
+   "ahead": 1
+  },
+  "new": {
+   "suites": 21,
+   "ours": 0.7306778688118608,
+   "best_per_suite": 0.7060245617739674,
+   "variants": {
+    "laya": 0.5880754748945114,
+    "layat": 0.5880754748945114,
+    "layav": 0.6581408030735184
+   },
+   "level": 12,
+   "behind": 2,
+   "ahead": 7
+  },
+  "long": {
+   "suites": 10,
+   "ours": 0.6266666666666667,
+   "best_per_suite": 0.6011666666666666,
+   "variants": {
+    "laya": 0.5961666666666667,
+    "layat": 0.5961666666666667
+   },
+   "level": 9,
+   "ahead": 1
+  },
+  "di": {
+   "suites": 47,
+   "ours": 0.5786715598192554,
+   "best_per_suite": 0.41325362138667876,
+   "variants": {
+    "laya": 0.35115277745028195,
+    "layat": 0.36622369943609756
+   },
+   "ahead": 28,
+   "level": 17,
+   "behind": 2
+  },
+  "order": {
+   "suites": 9,
+   "ours": 0.6548821548821548,
+   "best_per_suite": 0.6083052749719416,
+   "variants": {
+    "laya": 0.5780022446689113,
+    "layat": 0.5909090909090908,
+    "layav": 0.49270482603815935
+   },
+   "level": 3,
+   "ahead": 3,
+   "behind": 3
+  },
+  "count": {
+   "suites": 5,
+   "ours": 0.966,
+   "best_per_suite": 0.696,
+   "variants": {
+    "laya": 0.6719999999999999,
+    "layat": 0.696,
+    "layav": 0.51
+   },
+   "ahead": 5
+  },
+  "wording": {
+   "suites": 9,
+   "ours": 0.8484848484848485,
+   "best_per_suite": 0.8446969696969697,
+   "variants": {
+    "laya": 0.827020202020202,
+    "layat": 0.827020202020202,
+    "layav": 0.7845117845117846
+   },
+   "level": 5,
+   "behind": 2,
+   "ahead": 2
+  },
+  "turned": {
+   "suites": 9,
+   "ours": 0.8,
+   "best_per_suite": 0.4211111111111111,
+   "variants": {
+    "laya": 0.3177777777777778,
+    "layat": 0.3177777777777778,
+    "layav": 0.3044444444444444
+   },
+   "ahead": 6,
+   "level": 3
+  },
+  "new4": {
+   "suites": 9,
+   "ours": 0.7060250496066236,
+   "best_per_suite": 0.6874097767435335,
+   "variants": {
+    "laya": 0.6019052401891086,
+    "layat": 0.6019052401891086,
+    "layav": 0.6228996900618102
+   },
+   "ahead": 4,
+   "behind": 2,
+   "level": 3
+  },
+  "long4": {
+   "suites": 4,
+   "ours": 0.6359374999999999,
+   "best_per_suite": 0.5874999999999999,
+   "variants": {
+    "laya": 0.5874999999999999,
+    "layat": 0.5874999999999999
+   },
+   "level": 3,
+   "ahead": 1
+  }
+ }
+}

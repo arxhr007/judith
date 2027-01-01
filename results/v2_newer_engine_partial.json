@@ -1,0 +1,102 @@
+{
+ "long3.arxiv": {
+  "scope": "long",
+  "documents": 160,
+  "fit": 120,
+  "ours": 0.7,
+  "newer engine": 0.5333333333333333,
+  "default": 0.625,
+  "p": 0.03524144017874746,
+  "verdict": "ahead"
+ },
+ "long3.issues": {
+  "scope": "long",
+  "documents": 160,
+  "fit": 123,
+  "ours": 0.4959349593495935,
+  "newer engine": 0.5447154471544715,
+  "default": 0.5203252032520326,
+  "p": 0.36159460805356514,
+  "verdict": "level"
+ },
+ "long3.questions": {
+  "scope": "long",
+  "documents": 160,
+  "fit": 120,
+  "ours": 0.725,
+  "newer engine": 0.5666666666666667,
+  "default": 0.6416666666666667,
+  "p": 0.014453833533827728,
+  "verdict": "ahead"
+ },
+ "di.ContractNLI": {
+  "scope": "di",
+  "documents": 120,
+  "fit": 118,
+  "ours": 0.7823596875816614,
+  "newer engine": 0.2686139581700106,
+  "default": 0.3418710318612506,
+  "p": 1.2878161280011008e-53,
+  "verdict": "ahead"
+ },
+ "di.POP909-chord-pitch-class": {
+  "scope": "di",
+  "documents": 120,
+  "fit": 118,
+  "ours": 0.17796610169491525,
+  "newer engine": 0.0,
+  "default": 0.0,
+  "p": 9.5367431640625e-07,
+  "verdict": "ahead"
+ },
+ "long4.arxiv": {
+  "scope": "long4",
+  "documents": 160,
+  "fit": 126,
+  "ours": 0.6904761904761905,
+  "newer engine": 0.5,
+  "default": 0.6111111111111112,
+  "p": 0.02097873567785172,
+  "verdict": "ahead"
+ },
+ "long4.issues": {
+  "scope": "long4",
+  "documents": 160,
+  "fit": 125,
+  "ours": 0.496,
+  "newer engine": 0.568,
+  "default": 0.592,
+  "p": 0.27167916606550335,
+  "verdict": "level"
+ },
+ "long4.questions": {
+  "scope": "long4",
+  "documents": 160,
+  "fit": 119,
+  "ours": 0.6302521008403361,
+  "newer engine": 0.6050420168067226,
+  "default": 0.6890756302521008,
+  "p": 0.7428293587290682,
+  "verdict": "level"
+ },
+ "long4ml.nl.news": {
+  "scope": "longml4",
+  "documents": 24,
+  "fit": 21,
+  "ours": 0.6190476190476191,
+  "newer engine": 0.5238095238095238,
+  "default": 0.47619047619047616,
+  "p": 0.7744140625,
+  "verdict": "level"
+ },
+ "long4ml.hi.news": {
+  "scope": "longml4",
+  "documents": 24,
+  "fit": 18,
+  "ours": 0.6666666666666666,
+  "newer engine": 0.5555555555555556,
+  "default": 0.6666666666666666,
+  "p": 0.79052734375,
+  "verdict": "level"
+ }
+}

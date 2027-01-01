@@ -4,8 +4,8 @@
 
 ```python
 import judith
-model = judith.load("models/judith-v1")              # local model folder
-model = judith.load("models/judith-v1", device="cpu")  # force CPU; cpu_bf16=True for bfloat16 on CPU
+model = judith.load("models/judith-v2")              # local model folder
+model = judith.load("models/judith-v2", device="cpu")  # force CPU; cpu_bf16=True for bfloat16 on CPU
 ```
 
 `judith.load` also takes a Hugging Face model id (downloaded once, then cached) once weights are published.
@@ -105,9 +105,11 @@ out["answers"]["team"]["escalated"], out["answers"]["team"]["judith_answer"]
 Without `thresholds`, `escalate` is called for answers that `abstain` (`min_confidence`). The answer is always given;
 the decision only says how far to trust it.
 
-judith-v1 ships default cutoffs fitted on its validation split (`thresholds="default"`). On the fresh test (posted
+The models ship default cutoffs (`thresholds="default"`). On new data they are too generous: of the short English answers that
+judith-v2 accepts about 83% are right instead of the intended 90%, on long documents 64% ([results](results.md#5-confidence)). Fit
+your own on examples like your traffic. For comparison, those of judith-v1. On the fresh test (posted
 after both models were frozen) they behaved like this; accuracy on new data is a few points below the 90% fitted on
-validation, so fit your own on examples like your traffic:
+validation:
 
 | Type | Accepted | Right among accepted | Escalated | Right among escalated |
 |---|---|---|---|---|
@@ -152,6 +154,8 @@ says which. Other questions are not touched.
 
 ## Long inputs
 
+*This part describes judith-v1 (format 1). judith-v2 and judith-ml-v2 read up to 16,384 tokens in one piece, see [below](#models-of-format-2).*
+
 The window is 2,048 tokens including the questions and options. `predict` cuts a longer state at the end and says so
 in `usage["truncated"]` and `usage["state_tokens_dropped"]`. `predict_long` reads the whole state instead:
 
@@ -168,13 +172,13 @@ out["answers"]["phish"]["window"]   # {"index": 3, "token_start": 1152, "token_e
 - The windows run in shared batches; a 5,000-token document takes under a second on a laptop GPU.
 - On long documents built from fresh data (hidden paper, hidden bug report, section of 15 stories) `predict_long`
   scores 74.1 against Laya's `predict_long` 66.0, and 70.2 when the document is cut instead
-  ([results](results.md#5-long-documents)).
+  ([results](results-v1.md#5-long-documents)).
 - The deciding window's confidence is that window's, not a calibrated number for the whole document: with many
   windows, the yes/no maximum drifts upwards even without a signal.
 
 ### Models of format 2
 
-All of the above describes models of format 1 (judith-v1). A model folder with `"format_version": 2` in its
+The windows above belong to models of format 1 (judith-v1). A model folder with `"format_version": 2` in its
 `judith.json` reads up to 16,384 tokens in one piece, questions and options included, and was trained on whole
 documents:
 
@@ -187,13 +191,13 @@ documents:
 
 ```
 pip install "judith[export]"            # once, where PyTorch is installed
-judith export-onnx models/judith-v1      # writes models/judith-v1/onnx/ (encoder.onnx, head.npz, meta.json)
+judith export-onnx models/judith-v2      # writes models/judith-v2/onnx/ (encoder.onnx, head.npz, meta.json)
 
 pip install "judith[onnx]"               # where it runs: onnxruntime + tokenizers + numpy are enough
 ```
 
 ```python
-model = judith.load("models/judith-v1", backend="onnx")   # CPU; threads=N to set onnxruntime's thread count
+model = judith.load("models/judith-v2", backend="onnx")   # CPU; threads=N to set onnxruntime's thread count
 ```
 
 Same API and the same answers as PyTorch on CPU (fp32; `tests/test_onnx.py` checks every answer, both orders, fast
@@ -205,7 +209,7 @@ long documents. int8 quantization changed about 1 in 5 answers and is not offere
 ## Other languages: the Router
 
 ```python
-r = judith.Router("models/judith-v1", "path/to/multilingual-model")   # loaded on first use
+r = judith.Router("models/judith-v2", "models/judith-ml-v2")   # loaded on first use
 r.predict({"message": "Mein Konto wurde zweimal belastet"}, questions)["routed_to"]   # "multilingual"
 judith.detect({"message": "I was charged twice"})   # {"english": True, "reason": "letters", "p_english": 0.99}
 ```
@@ -220,7 +224,7 @@ detection.
 ## HTTP server
 
 ```
-judith-serve models/judith-v1 --port 8000          # listens on 127.0.0.1 unless --host is given
+judith-serve models/judith-v2 --port 8000          # listens on 127.0.0.1 unless --host is given
 curl -X POST localhost:8000/predict -d '{"state": "Win a free phone!", "questions": {"spam": {"type": "noul", "instructions": "Is this spam?"}}}'
 ```
 
@@ -240,7 +244,7 @@ Docker (CPU; the model folder is mounted, not built in):
 
 ```
 docker build -t judith .
-docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v1:/model:ro judith
+docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/model:ro judith
 ```
 
 ## Command line

@@ -44,9 +44,9 @@ python eval/bench_speed.py fresh_test.jsonl MODEL --laya --device cpu --n 5
 
 ## The 2026-12 run
 
-The official numbers in [results.md](results.md) come from the same builder, run on 2026-12-28 for items from
+The numbers of judith-v1 in [results-v1.md](results-v1.md) come from the same builder, run on 2026-12-28 for items from
 2026-12-04 to 2026-12-27. Two further rules applied there: the sets and wording were committed before any model ran,
-and 2 items that overlapped Judith's training text were dropped before scoring. Section 6 of results.md is a second
+and 2 items that overlapped Judith's training text were dropped before scoring. Section 6 there is a second
 test from the same builder (`--since 2026-12-28 --until 2026-12-29`).
 
 Rerunning the public scripts above on the same cached downloads (`fresh_test.py`, then `compare.py --laya`, the

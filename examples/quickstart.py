@@ -4,7 +4,7 @@ import sys
 
 import judith
 
-model = judith.load(sys.argv[1] if len(sys.argv) > 1 else "models/judith-v1")
+model = judith.load(sys.argv[1] if len(sys.argv) > 1 else "models/judith-v2")
 questions = json.load(open("examples/questions.json", encoding="utf8"))
 
 emails = [

@@ -1,0 +1,60 @@
+{
+ "always the most frequent training answer": 0.4835,
+ "ours before": {
+  "accuracy": 0.4675,
+  "ece": 0.12573945,
+  "n": 2000,
+  "by workflow": {
+   "agent_trace_observability": 0.408,
+   "customer_service": 0.482,
+   "invoice_processing": 0.47,
+   "security_incidents": 0.51
+  }
+ },
+ "ours after": {
+  "accuracy": 0.749,
+  "ece": 0.031195299999999992,
+  "n": 2000,
+  "by workflow": {
+   "agent_trace_observability": 0.688,
+   "customer_service": 0.774,
+   "invoice_processing": 0.838,
+   "security_incidents": 0.696
+  }
+ },
+ "vega before": {
+  "accuracy": 0.3915,
+  "ece": 0.21010971,
+  "n": 2000,
+  "by workflow": {
+   "agent_trace_observability": 0.316,
+   "customer_service": 0.43,
+   "invoice_processing": 0.324,
+   "security_incidents": 0.496
+  }
+ },
+ "vega after": {
+  "accuracy": 0.7115,
+  "ece": 0.03826382800000001,
+  "n": 2000,
+  "by workflow": {
+   "agent_trace_observability": 0.664,
+   "customer_service": 0.704,
+   "invoice_processing": 0.806,
+   "security_incidents": 0.672
+  }
+ },
+ "p ours after against vega after": 0.0003422724453015275,
+ "ours seconds": {
+  "agent_trace_observability": 15.352993488311768,
+  "customer_service": 30.62983989715576,
+  "invoice_processing": 21.269108295440674,
+  "security_incidents": 25.04370641708374
+ },
+ "vega seconds": {
+  "agent_trace_observability": 377.7685136795044,
+  "customer_service": 559.5930778980255,
+  "invoice_processing": 424.662540435791,
+  "security_incidents": 405.07527589797974
+ }
+}

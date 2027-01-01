@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- New models: `judith-v2` (English, built on `vllm-sr/vela3.1-fast`) and `judith-ml-v2` (other languages, built on mmBERT-base), both format 2.
+  Results: [docs/results.md](docs/results.md); those of judith-v1 moved to [docs/results-v1.md](docs/results-v1.md).
 - Model format 2 (`format_version: 2` in `judith.json`; format 1 folders such as judith-v1 still load and give the same
   answers). Questions and options come first, each after its own marker token, then the text; an option is scored from its
   marker, the question's marker and the text. The options of a question share positions and cannot see each other, so one
