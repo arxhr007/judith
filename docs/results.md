@@ -173,6 +173,17 @@ Median milliseconds per call, one call at a time, on a laptop (RTX 5060 at its 3
 | document, 6,000 tokens | 14,888 | 35,791 | 19,311 | 13,067 |
 | document, 12,000 tokens | 44,759 | 73,856 | 83,276 | 27,970 |
 
+**With few processor cores.** judith-v2 with PyTorch, held to some cores of the same laptop (Ryzen 9 270), one yes/no question on texts of one sentence, nine
+seconds each:
+
+| Cores | Median per text | Memory in use | Most memory (while loading) |
+|---|---|---|---|
+| 1 | 505 ms | 2.3 GB | 3.1 GB |
+| 2 | 379 ms | 2.3 GB | 3.1 GB |
+| 4 | 298 ms | 2.3 GB | 3.1 GB |
+
+Older or smaller processors will be slower, and long texts need more of both. We have not measured the electrical power.
+
 ## 7. Every set
 
 ### Public short tests (18 sets)
