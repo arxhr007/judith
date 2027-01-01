@@ -18,4 +18,7 @@ These parts keep their original licences. The question format follows Laya: http
 `predict_audio` downloads whisper-large-v3-turbo by OpenAI, MIT, on first use; it is not part of this repository:
 https://huggingface.co/openai/whisper-large-v3-turbo
 
+`predict_image` and `predict_video` use RapidOCR, Apache-2.0, and download Qwen3.5-0.8B by the Qwen team, Apache-2.0, on first use; neither is
+part of this repository: https://github.com/RapidAI/RapidOCR, https://huggingface.co/Qwen/Qwen3.5-0.8B
+
 The wordmark in assets/ is drawn with the typeface Geist by Vercel and basement.studio, SIL Open Font License 1.1.

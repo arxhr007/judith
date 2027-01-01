@@ -234,10 +234,54 @@ not know whether the models we started from saw their texts. On a laptop GPU a s
 - **Language:** recognised from the first 30 seconds among the 23 languages Judith is tested in; `language="da"` sets it, also to others that
   Whisper knows. Use a `Router` for languages other than English.
 - **Silence and noise:** a recording without speech raises `judith.audio.NoSpeech` (a `ValueError`) instead of an invented answer. Speech
-  models hear words in noise; sentences the model is unsure of are left out, but a few wrong words can remain. `transcript` shows what Judith read.
+  models hear words in noise; sentences the model is unsure of and endless repetitions are left out, but a few wrong words can remain. `transcript` shows what Judith read.
 - **Lost on the way:** tone of voice, sounds, and who said what. Names, numbers and unusual words are misheard most often.
 - **Other options** (`thresholds`, `heads`, `min_confidence`, ...) work as in `predict_long`. The confidence does not include the risk of a
   misheard word.
+
+## Pictures and video
+
+```
+pip install "judith[images]"           # pictures
+pip install "judith[images,audio]"     # video, which also needs ffmpeg
+```
+
+```python
+out = model.predict_image("photo.jpg", {"person": {"type": "noul", "instructions": "Is there a person in the picture?"}})
+out["answers"]["person"]["answer"]
+out["picture"]          # {"text": "...", "seen": {"person": "Yes, a woman stands next to a bicycle."}}
+
+out = model.predict_image("screenshot.png", judith.questions("support"), look=False)   # only its text: fast
+out = model.predict_video("clip.mp4", questions)        # out["video"]: speech, text, what is seen, seconds
+```
+
+**Judith itself cannot see.** Two helpers tell it what is there, and it decides from their words:
+
+- [RapidOCR](https://github.com/RapidAI/RapidOCR) copies the text in the picture (Apache-2.0, about 30 MB, comes with its package).
+- [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) writes one sentence about each question (Apache-2.0, 1.7 GB, downloaded on first use). `look=False`
+  leaves it out.
+
+For a video, both look at four still pictures (`frames=`), and the speech is written down as in [Recordings](#recordings).
+
+Scored once with judith-v2, on pictures that were not used to choose this design:
+
+| Test | Right | Time each |
+|---|---|---|
+| Screenshots of short messages, the ready-made questions, `look=False` | 67 of 73 (from the text itself: 70) | 1.3 s |
+| The same with the picture model | 64 of 73 | 6.6 s |
+| "Is there a ... in the picture?" on photos ([POPE](https://huggingface.co/datasets/lmms-lab/POPE), its hardest kind: half the things asked about are missing) | 151 of 180 (84%) | 2.6 s |
+| What kind of document? 16 kinds, poor scans from the 1990s (RVL-CDIP) | 57 of 100 | 7.6 s |
+| What are people doing in this video? 50 clips of ten seconds ([kinetics-mini](https://huggingface.co/datasets/nateraw/kinetics-mini)), 12 options | 41 of 50 | 5.9 s |
+
+Times are from a laptop GPU with an RTX 5060. The screenshots were drawn by us from 34 new messages; real ones are messier. The video set has only five activities.
+
+- **Best at** screenshots and printed messages (use `look=False`: faster and no worse) and simple questions about photos.
+- **Weaker at** poor scans, small details, counting, and things that happen between the still pictures of a video.
+- **The picture model can be wrong or invent things,** and Judith believes it. The confidence does not include that risk. Look at `seen` when an answer surprises you.
+- **Input:** PNG, JPEG, WebP, GIF (first picture), BMP or TIFF as a path, bytes, PIL image or RGB array, up to 50 million pixels. Videos as a path, up to two hours.
+- **Each question costs time,** because each gets its own sentence. `viewer=judith.Viewer(device="cpu")` chooses the device.
+- **Text in other languages:** the text reader copied short lines in German, French, Spanish, Polish, Turkish, Chinese and Japanese well, lost accents in
+  Vietnamese, and could not read Greek, Cyrillic, Korean, Arabic, Hindi, Thai, Urdu or Tamil.
 
 ## ONNX (no PyTorch at run time)
 
@@ -290,6 +334,7 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **ONNX:** `--backend onnx` serves an exported model without PyTorch.
 - **Two languages:** `--multilingual ML_MODEL` holds both models and routes each state (`POST /route` shows the
   choice; a request may force `"model": "english"` or `"multilingual"`).
+- **Pictures:** `--images` allows `POST /predict_image` with `"image"`, the file base64-encoded, and optionally `"look": false`.
 - **Recordings:** `--audio` loads the speech model too; `POST /predict_audio` takes `"audio"`, the file base64-encoded (requests up to
   40 MB), and optionally `"language"`.
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
@@ -316,10 +361,10 @@ In Claude Code: `claude mcp add judith -- judith-mcp arxhr007/judith-v2`.
 |---|---|
 | `decide` | `text`, and `questions`, `ready_made` (a set such as `"email"`) or both |
 | `decide_many` | `texts` (up to 200), and the same |
-| `decide_recording` | `path` of a sound file, and the same; only with `--audio` |
+| `decide_recording`, `decide_picture`, `decide_video` | `path` of a file, and the same; only with `--audio`, `--images`, `--video` |
 
 Answers are short: the answer, its confidence, and the other options with at least 10%. `--multilingual ML_MODEL`, `--device` and `--backend onnx`
-work as in `judith-serve`. With `--audio` the assistant can have any recording you can open written down; without it, it opens no files.
+work as in `judith-serve`. With `--audio`, `--images` or `--video` the assistant can learn what any such file you can open holds; without them, it opens no files.
 
 ## Command line
 
@@ -327,6 +372,7 @@ work as in `judith-serve`. With `--audio` the assistant can have any recording y
 judith MODEL --questions questions.json --state '{"email": "..."}'      # one state, pretty JSON out
 judith MODEL --questions questions.json --states states.jsonl --fast    # one state per line, one JSON per line out
 judith MODEL --questions support --audio call.mp3                      # ready-made questions about a recording
+judith MODEL --questions questions.json --image photo.jpg               # or --video clip.mp4; --no-look uses only text and speech
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with

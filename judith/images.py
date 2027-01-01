@@ -109,7 +109,8 @@ class Viewer:
         if several:
             start = "These pictures are moments of one video, in order. Look closely at them."
         out, ids = {}, list(questions)
-        with self._lock:
+        from .audio import quiet
+        with self._lock, quiet():
             self._load()
             import torch
             for i in range(0, len(ids), batch_size):

@@ -61,6 +61,9 @@ FILES = {
                    "speech, its text and a few still pictures. " + ABOUT, "path", PATH),
 }
 
+FILES["images"]["inputSchema"]["properties"]["look"] = {
+    "type": "boolean", "default": True, "description": "false uses only the text in the picture: faster, and better for screenshots of messages"}
+
 
 def brief(answers):
     """An answer, how sure it is, and the other options that are still possible: what an assistant needs to read."""
@@ -117,7 +120,7 @@ class Server:
             out = self._model.predict_audio(given, asked)
             return {"transcript": out["transcript"]["text"], "answers": brief(out["answers"])}
         if name == "decide_picture":
-            out = self._model.predict_image(given, asked)
+            out = self._model.predict_image(given, asked, look=args.get("look") is not False)
             return {**out["picture"], "answers": brief(out["answers"])}
         out = self._model.predict_video(given, asked)
         return {**out["video"], "answers": brief(out["answers"])}

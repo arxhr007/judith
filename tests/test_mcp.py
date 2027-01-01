@@ -24,6 +24,9 @@ class Model:
     def predict_batch(self, texts, questions):
         return [self.predict_long(t, questions) for t in texts]
 
+    def predict_image(self, path, questions, look):
+        return dict(self.predict_long(path, questions), picture={"text": "words", "seen": {"q": "a cat"} if look else {}})
+
     def predict_audio(self, path, questions):
         return dict(self.predict_long(path, questions), transcript={"text": "words"})
 
@@ -60,6 +63,9 @@ def test_answers():
     assert len(call(s, "decide_many", texts=["a", "b"], questions=Q)[2]["results"]) == 2
     assert set(call(s, "decide", text="hi", questions=Q, ready_made="guard")[2]) == {"q", "request"}
     assert call(Server(Model, ["audio"]), "decide_recording", path="a.mp3", questions=Q)[2]["transcript"] == "words"
+    s = Server(Model, ["images"])
+    assert call(s, "decide_picture", path="a.png", questions=Q)[2]["seen"] == {"q": "a cat"}
+    assert call(s, "decide_picture", path="a.png", questions=Q, look=False)[2]["seen"] == {}
 
 
 @pytest.mark.parametrize("name, args", [

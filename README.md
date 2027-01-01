@@ -60,6 +60,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | | |
 |---|---|
 | `judith.questions("email")` | [ready-made questions](docs/questions.md#ready-made-questions): email, support, moderation, guard, model_choice |
+| `predict_image`, `predict_video` | answers about [pictures and video](docs/questions.md#pictures-and-video), with the help of a small picture model |
 | `predict_audio` | answers about a [recording](docs/questions.md#recordings): written down by Whisper, then read by Judith |
 | `predict_batch`, `predict_long` | many texts at once; texts beyond 16,000 tokens |
 | `fit` | learns from your labelled examples, [300 per workflow took it from 47% to 75%](docs/results.md#4-learning-from-labels) |

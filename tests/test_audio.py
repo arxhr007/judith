@@ -84,6 +84,11 @@ def test_pieces_cut_in_the_pauses():
     assert 285 <= len(parts[0]) / audio.RATE <= 286 and len(list(audio.pieces(x[:audio.PIECE * audio.RATE]))) == 1
 
 
+def test_repeats():
+    assert audio.repeats("Thank you very much. " * 12) and audio.repeats("鶏肉の鶏肉を入れて、" * 12)
+    assert not audio.repeats("No, no, no, I said the blue one, not the red one, and I said it twice on the phone last week already.")
+
+
 class Ears:
     def __init__(self, text="I was charged twice"):
         self.text, self.got = text, None

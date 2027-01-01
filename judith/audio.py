@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import zlib
 from contextlib import contextmanager
 from typing import Any, Dict
 
@@ -144,7 +145,7 @@ class Listener:
             text = tok.decode(ids[words], skip_special_tokens=True).strip() if words else ""
             if any(c.isalnum() for c in text):
                 sure = sum(logits[i - skip].float().log_softmax(-1)[ids[i]].item() for i in words) / len(words)
-                if sure >= UNSURE:
+                if sure >= UNSURE and not repeats(text) and kept[-2:] != [text, text]:
                     kept.append(text)
         return kept
 
@@ -158,7 +159,7 @@ class Listener:
         if len(x) < RATE // 10 or np.abs(x).max() < 1e-3:
             return {"text": "", "language": language, "seconds": seconds}
         kept = []
-        with self.torch.inference_mode(), _quiet():
+        with self.torch.inference_mode(), quiet():
             if language is None:
                 language = self._language(x) if multilingual else "en"
             for piece in pieces(x):
@@ -167,6 +168,12 @@ class Listener:
         if text.lower().strip(" .,!?") in FILLER:
             text = ""
         return {"text": text, "language": language, "seconds": seconds}
+
+
+def repeats(text):
+    """Lost in noise, Whisper says one phrase over and over. Such text shrinks far more than speech when packed (Whisper's test)."""
+    raw = text.encode("utf8")
+    return len(raw) / len(zlib.compress(raw)) > 2.4
 
 
 def pieces(x):
@@ -182,8 +189,8 @@ def pieces(x):
 
 
 @contextmanager
-def _quiet():
-    """transformers warns about its own default settings for Whisper on every call."""
+def quiet():
+    """transformers warns about the models' own default settings on every call."""
     from transformers.utils import logging
     level = logging.get_verbosity()
     logging.set_verbosity_error()
