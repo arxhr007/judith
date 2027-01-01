@@ -174,13 +174,13 @@ def main(argv=None):
     ap.add_argument("model", help="model folder or Hugging Face model id")
     ap.add_argument("--multilingual", default=None, help="second model for texts that are not English")
     ap.add_argument("--device", default=None)
-    ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
+    ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
     for name, what, extra in (("audio", "sound", "audio"), ("images", "picture", "images"), ("video", "video", "images,audio")):
         ap.add_argument(f"--{name}", action="store_true",
                         help=f"let the assistant ask about {what} files on this computer (judith[{extra}])")
     a = ap.parse_args(argv)
     out, sys.stdout = sys.stdout.buffer, sys.stderr              # only replies may reach standard output
-    kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device}
+    kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device, "backend": a.backend}
 
     def get_model():
         model = load(a.model, **kw)

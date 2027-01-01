@@ -10,6 +10,7 @@
 take a file (--no-look: only the text and speech in it, without the picture model).
 Serve over HTTP with: judith-serve MODEL [--port 8000].
 Export for onnxruntime (no PyTorch needed afterwards): judith export-onnx MODEL [--out DIR]; then --backend onnx.
+A small model folder from that export, with 8-bit weights: judith export-onnx MODEL --lite --out DIR.
 Test it on your own labelled examples, and get cutoffs: judith check MODEL examples.jsonl --target 0.9 --out cutoffs.json;
 then --cutoffs cutoffs.json.
 Learn from labelled examples: judith fit MODEL examples.jsonl --out heads.npz; then --heads heads.npz.
@@ -42,7 +43,14 @@ def export_onnx(argv):
     ap = argparse.ArgumentParser(prog="judith export-onnx", description="Export a model folder for onnxruntime.")
     ap.add_argument("model")
     ap.add_argument("--out", default=None, help="output folder (default: MODEL/onnx)")
+    ap.add_argument("--lite", action="store_true", help="make a small model folder (8-bit weights) in --out, from the ONNX export")
     a = ap.parse_args(argv)
+    if a.lite:
+        if not a.out:
+            ap.error("--lite needs --out, a new folder for the small model")
+        from .onnx_backend import export_lite
+        print(export_lite(a.model, a.out))
+        return
     print(load(a.model, device="cpu").export_onnx(a.out))
 
 
@@ -124,7 +132,7 @@ def main(argv=None):
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--cpu-bf16", action="store_true")
-    ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
+    ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
     ap.add_argument("--min-confidence", type=float, default=None)
     ap.add_argument("--long", action="store_true", help="windows over a long --state (not with --states)")
     ap.add_argument("--heads", default=None, help="file from `judith fit`")
@@ -134,7 +142,7 @@ def main(argv=None):
     if a.backend == "onnx":
         model = load(a.model, backend="onnx")
     else:
-        model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16)
+        model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16, backend=a.backend)
     kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None,
           "thresholds": load_cutoffs(a.cutoffs) if a.cutoffs else None}
     if a.audio is not None:

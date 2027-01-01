@@ -6,8 +6,11 @@
 
 The encoder is exported in fp32 and gives the same answers as the PyTorch model on CPU (tests/test_onnx.py). Speed on
 our test CPU (16 threads, fast=True): a short email with 1 question 181 ms (PyTorch 280), with 5 questions 489 ms
-(541); a 1,655-token input 13.5 s (PyTorch 7.0 s), because the attention masks are dense. int8 quantization of the
-ONNX graph changed about 1 in 5 answers and was no faster, so it is not offered.
+(541); a 1,655-token input 13.5 s (PyTorch 7.0 s), because the attention masks are dense.
+
+export_lite() makes a model folder for this backend alone, with the weights in 8 bits (judith-v2-lite): about a third of
+the memory. Only the weights are kept in 8 bits; the values of the text get a scale per token while they are multiplied.
+One scale for a whole text (onnxruntime's quantize_dynamic) changed about 1 in 5 answers, so that way is not offered.
 """
 import json
 import math
@@ -59,14 +62,61 @@ def export(model, out_dir):
     return out_dir
 
 
+def export_lite(path, out_dir):
+    """Make a small model folder from the model folder `path`, which needs an ONNX export: weights in 8 bits, the word table in
+    float16, no PyTorch weights. judith.load(out_dir) runs it on onnxruntime. Needs judith[export]. Returns out_dir."""
+    import hashlib
+    import shutil
+
+    import onnx
+    from onnx import TensorProto, helper, numpy_helper
+    from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+    if os.path.exists(os.path.join(out_dir, "model.safetensors")):
+        raise ValueError(f"{out_dir} holds another model: choose a new folder")
+    src, dst = os.path.join(path, "onnx"), os.path.join(out_dir, "onnx")
+    os.makedirs(dst, exist_ok=True)
+    g = onnx.load(os.path.join(src, "encoder.onnx"))
+    q = MatMulNBitsQuantizer(g, bits=8, block_size=128, is_symmetric=True, accuracy_level=4)
+    q.process()
+    g = q.model.model
+    words = next(n for n in g.graph.node if n.op_type == "Gather" and n.input[1] == "ids")
+    table = next(x for x in g.graph.initializer if x.name == words.input[0])
+    if sum(table.name in n.input for n in g.graph.node) != 1:
+        raise ValueError("the word table is used more than once in this graph")
+    table.CopyFrom(numpy_helper.from_array(numpy_helper.to_array(table).astype(np.float16), table.name))
+    out = words.output[0]
+    words.output[0] = out + "_half"
+    at = list(g.graph.node).index(words) + 1
+    g.graph.node.insert(at, helper.make_node("Cast", [out + "_half"], [out], to=TensorProto.FLOAT, name="words_to_float32"))
+    onnx.save(g, os.path.join(dst, "encoder.onnx"))
+    for f in ("head.npz", "meta.json"):
+        shutil.copy(os.path.join(src, f), os.path.join(dst, f))
+    shutil.copytree(os.path.join(path, "tokenizer"), os.path.join(out_dir, "tokenizer"), dirs_exist_ok=True)
+    cfg = json.load(open(os.path.join(path, "judith.json"), encoding="utf8"))
+    h = hashlib.sha256()
+    for f in ("encoder.onnx", "head.npz"):
+        with open(os.path.join(dst, f), "rb") as r:
+            while part := r.read(1 << 24):
+                h.update(part)
+    cfg.update(name=cfg.get("name", "judith") + "-lite", made_from=cfg.get("weights_sha256"), weights_sha256=h.hexdigest(),
+               sort_options=True)
+    with open(os.path.join(out_dir, "judith.json"), "w", encoding="utf8") as w:
+        json.dump(cfg, w, indent=1)
+    return out_dir
+
+
 class _Tok:
     """The few tokenizer calls Judith makes, on the `tokenizers` library (no transformers)."""
 
     def __init__(self, path, meta):
         from tokenizers import Tokenizer
         self._t = Tokenizer.from_file(os.path.join(path, "tokenizer.json"))
-        self._t.no_truncation()
-        self._t.no_padding()
+        if hasattr(self._t, "compile"):         # tokenizers 1.0 and later
+            self._t.truncation = self._t.padding = None
+            self._t = self._t.compile()
+        else:
+            self._t.no_truncation()
+            self._t.no_padding()
         self.cls_token_id, self.sep_token_id = meta["cls"], meta["sep"]
         self.mask_token_id, self.pad_token_id = meta["mask"], meta["pad"]
         self.bos_token_id, self.eos_token_id = meta["bos"], meta["eos"]
@@ -79,7 +129,11 @@ class JudithOnnx(Base):
     """A Judith model on onnxruntime (CPU). Create it with judith.load(path, backend="onnx")."""
 
     def __init__(self, path: str, onnx_dir: str = None, threads: int = None):
-        import onnxruntime as ort
+        try:
+            import onnxruntime as ort
+            import tokenizers  # noqa: F401
+        except ImportError as e:
+            raise ImportError('this model runs on ONNX Runtime: pip install "judith[onnx]"') from e
         self._init_common(json.load(open(os.path.join(path, "judith.json"), encoding="utf8")))
         self.path, self.device = path, "cpu"
         d = onnx_dir or os.path.join(path, "onnx")

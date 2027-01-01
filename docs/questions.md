@@ -315,6 +315,25 @@ Times are from a laptop GPU with an RTX 5060. The screenshots were drawn by us f
 - **Text in other languages:** the text reader copied short lines in German, French, Spanish, Polish, Turkish, Chinese and Japanese well, lost accents in
   Vietnamese, and could not read Greek, Cyrillic, Korean, Arabic, Hindi, Thai, Urdu or Tamil.
 
+## Lite models (little memory, no graphics card)
+
+```
+pip install "judith[onnx]"
+```
+
+```python
+model = judith.load("arxhr007/judith-v2-lite")       # or arxhr007/judith-ml-v2-lite; threads=N sets the number of threads
+```
+
+The same models with 8-bit weights, on ONNX Runtime: about 0.6 GB of memory instead of 2.3 for English, and faster on a processor for short texts.
+98 to 99% of the answers are the same as those of the full model, and the ones that differ were unsure ([results](results.md#lite-models)). Everything else works as
+always. Good to know:
+
+- **Processor only.** With a graphics card, or for long documents, use the full model.
+- **Each is a model of its own:** heads from `fit` and cutoffs from `check` must be made with the model that uses them.
+- **Smallest install,** about 140 MB without PyTorch: `pip install --no-deps judith`, then `pip install onnxruntime tokenizers numpy huggingface_hub`.
+- **Make one yourself** from a model folder with an ONNX export (next section): `judith export-onnx MODEL --lite --out NEW_FOLDER`.
+
 ## ONNX (no PyTorch at run time)
 
 ```
@@ -332,7 +351,7 @@ Same API and the same answers as PyTorch on CPU (fp32; `tests/test_onnx.py` chec
 mode, long documents and the tokenizer, and that neither PyTorch nor transformers is imported). Speed of
 judith-v1 on our test CPU (16 threads, `fast=True`): a short email with 1 question 181 ms (PyTorch 280 ms), with 5 questions 489 ms
 (541 ms); a 1,655-token input 13.5 s (PyTorch 7.0 s). So it suits short inputs and machines without PyTorch, not
-long documents. int8 quantization changed about 1 in 5 answers and is not offered.
+long documents. For less memory, use a lite model (above).
 
 ## Other languages: the Router
 
@@ -409,7 +428,7 @@ judith MODEL --questions questions.json --image photo.jpg               # or --v
 ```
 
 Options: `--device cuda|cpu`, `--backend torch|onnx`, `--fast`, `--cpu-bf16`, `--min-confidence X`, `--long` (with
-`--state`), `--heads FILE`, `--cutoffs FILE`, `--language en` (for `--audio` and `--video`). `--fast` matters only for format 1 models. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, `judith fit MODEL examples.jsonl`
+`--state`), `--heads FILE`, `--cutoffs FILE`, `--language en` (for `--audio` and `--video`). `--fast` matters only for format 1 models. `judith export-onnx MODEL [--out DIR]` writes the ONNX export, with `--lite --out DIR` a lite model, `judith fit MODEL examples.jsonl`
 learns from labelled examples, `judith check MODEL examples.jsonl` tests on them. A line that is not valid JSON is used as plain text.
 
 ## Moving from Laya

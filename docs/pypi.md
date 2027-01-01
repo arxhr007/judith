@@ -17,6 +17,7 @@ out["answers"]["team"]["choice"]              # "billing"
 
 - About 40 ms per text on a laptop GPU, half a second or less on its CPU
 - Texts up to 16,384 tokens in one piece, recordings with `judith[audio]`, pictures with `judith[images]`
+- Lite versions (`judith-v2-lite`, `judith-ml-v2-lite`) that need under 1 GB of memory for short texts and no graphics card
 - English (`judith-v2`) and 22 other tested languages (`judith-ml-v2`)
 - Learns from your examples in seconds, without training, and tells you how much you can automate
 - Command line (`judith`), HTTP server (`judith-serve`) and a server for AI assistants (`judith-mcp`)

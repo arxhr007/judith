@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2027-01-02)
+
+- Lite models, `judith-v2-lite` and `judith-ml-v2-lite`: 8-bit weights on ONNX Runtime, about a quarter to a third of the memory, faster on a processor
+  for short texts, 98 to 99% the same answers. `judith.load` recognises them; `judith export-onnx MODEL --lite --out DIR` makes one.
+- ONNX Runtime without PyTorch works with `tokenizers` 1.0 too (it stopped with an error). `judith[onnx]` now needs onnxruntime 1.22.
+- Results: speed and memory with few processor cores; raw answers of the recorded bank questions.
+
 ## 0.1.0 (2027-01-02)
 
 - `model.check` and `judith check`: how much can run without a person, measured on your own labelled examples, with cutoffs per question that should

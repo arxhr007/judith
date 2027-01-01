@@ -135,13 +135,17 @@ class Base:
             text = [m["[Q]"]] + self._toks(r["ins"])
             qmarks.append(len(ids))
             add(text, 1, 0, qi)
-            s, start, longest = [], 1 + len(text), 0
-            for o in r["options"]:
+            s, start, longest = [None] * len(r["options"]), 1 + len(text), 0
+            order = range(len(s))
+            if r["type"] == "choice" and self.cfg.get("sort_options"):      # rounding in lite models: same input for any order
+                order = sorted(order, key=r["options"].__getitem__)
+            for i in order:
+                o = r["options"][i]
                 if r["type"] == "noul":            # this format says no / yes
                     name = o.split(":", 1)[0]
                     o = {"false": "no", "true": "yes"}[name] + o[len(name):]
                 t = [m["[O]"]] + self._toks(o)
-                s.append((len(ids), len(ids) + len(t)))
+                s[i] = (len(ids), len(ids) + len(t))
                 add(t, start, next_opt, qi)
                 longest = max(longest, len(t))
                 next_opt += 1

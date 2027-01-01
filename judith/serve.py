@@ -137,7 +137,7 @@ def main(argv=None):
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--device", default=None)
-    ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
+    ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
     ap.add_argument("--multilingual", default=None, help="second model for non-English states (router mode)")
     ap.add_argument("--heads", action="append", help="file from `judith fit` (router mode: once for each model)")
     ap.add_argument("--cutoffs", default=None,
@@ -145,7 +145,7 @@ def main(argv=None):
     ap.add_argument("--audio", action="store_true", help="also load a speech model, for POST /predict_audio (needs judith[audio])")
     ap.add_argument("--images", action="store_true", help="also answer about pictures, POST /predict_image (needs judith[images])")
     a = ap.parse_args(argv)
-    kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device}
+    kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device, "backend": a.backend}
     model = load(a.model, **kw)
     short = lambda p: os.path.basename(p.rstrip("/\\")) or p   # noqa: E731 - never echo the local folder path
     name = short(a.model)

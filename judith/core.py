@@ -66,7 +66,7 @@ class Judith(Base):
         self._init_common(json.load(open(os.path.join(path, "judith.json"), encoding="utf8")))
         self.path = path
         if quantize:
-            raise ValueError("int8 quantization is not offered: in our check it changed 17% of answers")
+            raise ValueError("8-bit weights are not offered with PyTorch: load a lite model, such as arxhr007/judith-v2-lite")
         self.device = str(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.cpu_bf16 = cpu_bf16  # bfloat16 on CPU: faster only on CPUs with native bfloat16 support
         cuda = self.device.startswith("cuda")
@@ -161,7 +161,7 @@ def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool =
     """Load a Judith model: a local model folder, or a Hugging Face model id (downloaded once, then cached).
 
     device: "cuda", "cpu" or None (GPU if available). cpu_bf16: run in bfloat16 on CPU (the GPU uses float16);
-    faster on CPUs with native bfloat16. quantize: not offered (dynamic int8 changed 17% of answers)."""
+    faster on CPUs with native bfloat16. quantize: not offered here, load a lite model instead."""
     if not os.path.isdir(path):
         from huggingface_hub import snapshot_download
         path = snapshot_download(path)

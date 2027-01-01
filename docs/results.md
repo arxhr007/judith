@@ -184,6 +184,30 @@ seconds each:
 
 Older or smaller processors will be slower, and long texts need more of both. We have not measured the electrical power.
 
+### Lite models
+
+`judith-v2-lite` and `judith-ml-v2-lite` are the same models with their weights in 8 bits, for processors, on ONNX Runtime. Compared with the full models on
+short texts from all test sets, drawn evenly (`v2_lite.json`):
+
+| | Answers | Same as the full model | Right, full and lite | Confidence moves by |
+|---|---|---|---|---|
+| judith-v2-lite | 864 from 121 sets | 98.7% | 72.1 and 72.5 | 0.5 points on average |
+| judith-ml-v2-lite | 800 from 123 sets | 98.1% | 67.1 and 66.9 | 1.0 points on average |
+
+All changed answers had a confidence of 0.55 or less. In an earlier build with the same weights, 3 of 91 answers about long English texts changed (confidence 0.5 or less). Shuffling the
+options changed none of 240 answers of either model.
+
+Same laptop, one text at a time, milliseconds (median) and memory of the whole program:
+
+| | Short text, 1 core | Five questions, 1 core | Short text, 8 cores | Document of 1,540 words, 8 cores | Memory in use | Most memory, short texts |
+|---|---|---|---|---|---|---|
+| judith-v2, PyTorch | 431 | 915 | 225 | 7,764 | 2.3 GB | 3.1 GB |
+| judith-v2-lite | 302 | 883 | 73 | 11,451 | 0.6 GB | 0.6 GB |
+| judith-ml-v2, PyTorch | 141 | 317 | 89 | 4,009 | 2.1 GB | 5.2 GB |
+| judith-ml-v2-lite | 116 | 336 | 36 | 9,706 | 0.7 GB | 1.0 GB |
+
+Long documents are slower and need more memory (1.4 GB for the document above). Measured on one processor (Ryzen 9 270) only.
+
 ## 7. Every set
 
 ### Public short tests (18 sets)
@@ -548,7 +572,7 @@ against 71.1); on short English texts the difference is not significant (79.0 ag
 ## Raw numbers
 
 In [`results/`](../results/): `v2_vs_laya.json` and `ml_v2_vs_laya.json` (sections 1, 2 and 7), `*_best_mode.json` and
-`v2_newer_engine_partial.json` (section 3), `v2_learning_from_labels.json` (section 4), `v2_check.json` (section 5, cutoffs from your own examples), `v2_speed.json` (section 6).
+`v2_newer_engine_partial.json` (section 3), `v2_learning_from_labels.json` (section 4), `v2_check.json` (section 5, cutoffs from your own examples), `v2_lite.json` (section 6, lite models), `v2_speed.json` (section 6).
 
 ## Caveats
 
