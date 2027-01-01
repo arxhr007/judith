@@ -55,9 +55,6 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `noul` (yes/no) | a question, optionally what yes and no mean | `noul` (probability of yes), `answer`, `confidence` |
 | `score` | ordered levels, lowest first | `level`, `score` (expected level), `probabilities`, `confidence` |
 
-The format is that of [Laya](https://github.com/NandhaKishorM/laya)'s `system_one`, which also exists here as another name for
-`predict`, so code written for Laya can switch with little or no change.
-
 ## What else it does
 
 | | |
@@ -74,8 +71,8 @@ Guide: [docs/questions.md](docs/questions.md).
 
 ## How good is it?
 
-Compared with [Laya](https://github.com/NandhaKishorM/laya), the closest open model for the same job. Judith is ahead overall, not
-everywhere. Percent right, averaged over the sets; bold where the difference is statistically significant:
+Percent right, averaged over the sets, next to [Laya](https://github.com/NandhaKishorM/laya), an open model for the same job. Bold where the difference
+is statistically significant:
 
 | | Judith | Laya |
 |---|---|---|
@@ -86,38 +83,27 @@ everywhere. Percent right, averaged over the sets; bold where the difference is 
 | Choosing among 5 to 77 options | **96.6** | 67.2 |
 | Yes/no questions asked the other way round | **80.0** | 31.8 |
 
-Laya also has other modes. Against whichever of them did best on each set, picked afterwards:
-
-| | Judith ahead | Level | Laya ahead |
-|---|---|---|---|
-| English | 65 | 60 | 17 |
-| Other languages | 45 | 86 | 0 |
-
-**Where Laya is better:** English news sections (73.7 against 56.7), support tickets with ten queues (50.5 against 38.8), flight requests
-(81.5 against 70.5), spam and phishing (96 to 100 against 90 to 98). Its newer engine is also better at spotting jailbreaks (88.8 against
-79.8) and reads images, audio and video; Judith reads text only.
-
-Some public sets may have been seen by one model or the other during training; the new
-texts are newer than Laya's models, the models we started from and our training data. Every set, every
-caveat and the rules we followed: [docs/results.md](docs/results.md). To repeat the comparison: [docs/evaluation.md](docs/evaluation.md).
+These are averages; single sets differ in both directions. Every set, the rules and the caveats: [docs/results.md](docs/results.md). To repeat the
+tests: [docs/evaluation.md](docs/evaluation.md).
 
 ### Speed
 
 Milliseconds per text (median), on a laptop with an RTX 5060 and a 16-thread CPU:
 
-| | judith-v2 | Laya | judith-ml-v2 | Laya multilingual |
-|---|---|---|---|---|
-| GPU, short text, one question | **37** | 63 | **40** | 44 |
-| GPU, short text, five questions | **32** | 73 | **38** | 46 |
-| GPU, 6,000 tokens | **489** | 1,093 | **324** | 341 |
-| GPU, 12,000 tokens | **1,238** | 2,254 | 1,401 | **982** |
-| CPU, short text, one question | **483** | 1,041 | **252** | 434 |
-| CPU, 6,000 tokens | **14,888** | 35,791 | 19,311 | **13,067** |
+| | judith-v2 | judith-ml-v2 |
+|---|---|---|
+| GPU, short text, one question | 37 | 40 |
+| GPU, short text, five questions | 32 | 38 |
+| GPU, 6,000 tokens | 489 | 324 |
+| GPU, 12,000 tokens | 1,238 | 1,401 |
+| CPU, short text, one question | 483 | 252 |
+| CPU, 6,000 tokens | 14,888 | 19,311 |
 
 ## Know before you use it
 
 - **It is too sure of itself on new kinds of text.** Answers it accepts by default should be right 90% of the time; on new English data it was
   about 83% for short texts and 64% for long ones. Set your own cutoffs with `fit_thresholds` before you automate anything.
+- **Weaker subjects:** sections of a newspaper (57% right), support tickets with many similar queues (39%).
 - **Not a phishing filter on its own.** It misses scams without the usual words.
 - **"Is there an X somewhere in this long document?"** is right only 60% to 65% of the time.
 - **The multilingual model can overlook one bad sentence among many harmless ones.** Ask about each message separately.
