@@ -1,13 +1,15 @@
 """MCP server (standard library only): lets AI assistants such as Claude ask Judith.
 
-    judith-mcp MODEL [--multilingual ML_MODEL] [--device cuda|cpu] [--backend torch|onnx] [--audio]
+    judith-mcp MODEL [--multilingual ML_MODEL] [--device cuda|cpu] [--backend torch|onnx]
+               [--audio] [--images] [--video]
 
 The assistant's program starts this command itself and talks to it over standard input and output. Its settings need, for example:
 
     {"mcpServers": {"judith": {"command": "judith-mcp", "args": ["arxhr007/judith-v2"]}}}
 
-Tools: decide (one text), decide_many (a list of texts) and, with --audio, decide_recording (a sound file on this computer, by
-its path: the assistant can then have any recording you can open written down). Nothing else is read and nothing is sent anywhere.
+Tools: decide (one text) and decide_many (a list of texts). --audio, --images and --video add decide_recording, decide_picture
+and decide_video, which open files on this computer by their path: the assistant can then learn what any recording, picture or
+video you can open holds. Nothing else is read and nothing is sent anywhere.
 """
 import argparse
 import json
@@ -49,8 +51,15 @@ TOOLS = [
     _tool("decide_many", "Decide about many texts", f"Answer the same questions about up to {MAX_TEXTS} texts in one call. " + ABOUT,
           "texts", {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_TEXTS}),
 ]
-RECORDING = _tool("decide_recording", "Decide about a recording", "Write down the speech in a sound file on this computer and answer "
-                  "typed questions about it. " + ABOUT, "path", {"type": "string", "description": "full path of the file"})
+PATH = {"type": "string", "description": "full path of the file"}
+FILES = {
+    "audio": _tool("decide_recording", "Decide about a recording", "Write down the speech in a sound file on this computer and answer "
+                   "typed questions about it. " + ABOUT, "path", PATH),
+    "images": _tool("decide_picture", "Decide about a picture", "Answer typed questions about a picture file on this computer, from "
+                    "its text and what a small picture model sees. For screenshots, scans and simple photos. " + ABOUT, "path", PATH),
+    "video": _tool("decide_video", "Decide about a video", "Answer typed questions about a video file on this computer, from its "
+                   "speech, its text and a few still pictures. " + ABOUT, "path", PATH),
+}
 
 
 def brief(answers):
@@ -70,8 +79,8 @@ def brief(answers):
 class Server:
     """get_model is called once, in the background: assistants give up on a server that is silent while a model loads."""
 
-    def __init__(self, get_model, audio=False):
-        self.tools = TOOLS + [RECORDING] * audio
+    def __init__(self, get_model, files=()):
+        self.tools = TOOLS + [FILES[f] for f in files]
         self._model, self._error = None, None
         self._thread = threading.Thread(target=self._load, args=(get_model,), daemon=True)
         self._thread.start()
@@ -91,7 +100,7 @@ class Server:
         asked = {**(questions(args["ready_made"]) if args.get("ready_made") else {}), **own}
         if not asked:
             raise ValueError('give "questions", "ready_made" or both')
-        field, kind = {"decide": ("text", str), "decide_many": ("texts", list), "decide_recording": ("path", str)}[name]
+        field, kind = {"decide": ("text", str), "decide_many": ("texts", list)}.get(name, ("path", str))
         given = args.get(field)
         if not isinstance(given, kind) or not given:
             raise ValueError(f'"{field}" is missing or empty')
@@ -104,8 +113,14 @@ class Server:
             return {"results": [brief(r["answers"]) for r in self._model.predict_batch(given, asked)]}
         if name == "decide":
             return brief(self._model.predict_long(given, asked)["answers"])
-        out = self._model.predict_audio(given, asked)
-        return {"transcript": out["transcript"]["text"], "answers": brief(out["answers"])}
+        if name == "decide_recording":
+            out = self._model.predict_audio(given, asked)
+            return {"transcript": out["transcript"]["text"], "answers": brief(out["answers"])}
+        if name == "decide_picture":
+            out = self._model.predict_image(given, asked)
+            return {**out["picture"], "answers": brief(out["answers"])}
+        out = self._model.predict_video(given, asked)
+        return {**out["video"], "answers": brief(out["answers"])}
 
     def handle(self, message):
         """The reply to one message, or None if it wants none."""
@@ -155,8 +170,9 @@ def main(argv=None):
     ap.add_argument("--multilingual", default=None, help="second model for texts that are not English")
     ap.add_argument("--device", default=None)
     ap.add_argument("--backend", choices=["torch", "onnx"], default="torch")
-    ap.add_argument("--audio", action="store_true",
-                    help="also offer decide_recording: opens sound files on this computer (needs judith[audio])")
+    for name, what, extra in (("audio", "sound", "audio"), ("images", "picture", "images"), ("video", "video", "images,audio")):
+        ap.add_argument(f"--{name}", action="store_true",
+                        help=f"let the assistant ask about {what} files on this computer (judith[{extra}])")
     a = ap.parse_args(argv)
     out, sys.stdout = sys.stdout.buffer, sys.stderr              # only replies may reach standard output
     kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device}
@@ -172,7 +188,7 @@ def main(argv=None):
         out.write(data)
         out.flush()
 
-    Server(get_model, a.audio).run(sys.stdin.buffer, write)
+    Server(get_model, [f for f in FILES if getattr(a, f)]).run(sys.stdin.buffer, write)
 
 
 if __name__ == "__main__":

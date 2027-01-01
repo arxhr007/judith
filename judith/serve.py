@@ -9,6 +9,7 @@ Endpoints (JSON in, JSON out):
     POST /predict_batch   {"states": [...], "questions": {...}, ...same options}
     POST /predict_long    {"state": ..., "questions": {...}, "window": null, "stride": null, "aggregate": "auto", ...}
     POST /predict_audio   {"audio": "<base64 of a recording>", "questions": {...}, "language": null, ...}  (with --audio)
+    POST /predict_image   {"image": "<base64 of a picture>", "questions": {...}, "look": true, ...}  (with --images)
     POST /route           {"state": ...} -> {"model": "english" | "multilingual", "detect": {...}}  (router mode)
 "questions" may also be the name of a ready-made set, such as "email" (judith/presets.py).
 "thresholds" is null, a cutoffs dict (one, or one per question type) or "default" (the model folder's own); answers
@@ -33,10 +34,10 @@ from . import load, load_heads
 from .presets import questions as ready_made
 
 MAX_BODY = 10 * 1024 * 1024
-MAX_AUDIO_BODY = 40 * 1024 * 1024
+MAX_FILE_BODY = 40 * 1024 * 1024
 
 
-def make_handler(model, name, api_key=None, heads=None, listener=None):
+def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=None):
     lock = threading.Lock()
     router = hasattr(model, "route")
 
@@ -69,7 +70,9 @@ def make_handler(model, name, api_key=None, heads=None, listener=None):
             if not self._authorized():
                 return self._send(401, {"error": "missing or wrong API key (Authorization: Bearer <key>)"})
             n = int(self.headers.get("Content-Length") or 0)
-            limit = MAX_AUDIO_BODY if listener is not None and self.path == "/predict_audio" else MAX_BODY
+            files = {"/predict_audio": ("audio", listener, "--audio"), "/predict_image": ("image", viewer, "--images")}
+            field, helper, flag = files.get(self.path, (None, None, None))
+            limit = MAX_FILE_BODY if helper is not None else MAX_BODY
             if n <= 0 or n > limit:
                 return self._send(400, {"error": f"body must be 1 byte to {limit} bytes of JSON"})
             try:
@@ -93,15 +96,15 @@ def make_handler(model, name, api_key=None, heads=None, listener=None):
                     common["model"] = req.get("model")
                 elif req.get("model") is not None:
                     raise ValueError('"model" needs router mode (--multilingual)')
-                if self.path == "/predict_audio":
-                    if listener is None:
-                        return self._send(404, {"error": "/predict_audio needs judith-serve --audio"})
-                    if not isinstance(req.get("audio"), str):     # never a path: the server's own files stay out of reach
-                        raise ValueError('"audio" must be the recording, base64-encoded')
+                if field is not None:
+                    if helper is None:
+                        return self._send(404, {"error": f"{self.path} needs judith-serve {flag}"})
+                    if not isinstance(req.get(field), str):     # never a path: the server's own files stay out of reach
+                        raise ValueError(f'"{field}" must be the file itself, base64-encoded')
                     try:
-                        sound = base64.b64decode(req["audio"], validate=True)
+                        sent = base64.b64decode(req[field], validate=True)
                     except binascii.Error:
-                        raise ValueError('"audio" is not valid base64') from None
+                        raise ValueError(f'"{field}" is not valid base64') from None
                 with lock:
                     if self.path == "/predict":
                         out = model.predict(req["state"], req["questions"], **common)
@@ -114,7 +117,9 @@ def make_handler(model, name, api_key=None, heads=None, listener=None):
                                                  stride=req.get("stride"), aggregate=req.get("aggregate", "auto"),
                                                  **common)
                     elif self.path == "/predict_audio":
-                        out = model.predict_audio(sound, req["questions"], language=req.get("language"), listener=listener, **common)
+                        out = model.predict_audio(sent, req["questions"], language=req.get("language"), listener=listener, **common)
+                    elif self.path == "/predict_image":
+                        out = model.predict_image(sent, req["questions"], look=bool(req.get("look", True)), viewer=viewer, **common)
                     else:
                         return self._send(404, {"error": "not found"})
             except (KeyError, ValueError, TypeError) as e:
@@ -136,6 +141,7 @@ def main(argv=None):
     ap.add_argument("--multilingual", default=None, help="second model for non-English states (router mode)")
     ap.add_argument("--heads", action="append", help="file from `judith fit` (router mode: once for each model)")
     ap.add_argument("--audio", action="store_true", help="also load a speech model, for POST /predict_audio (needs judith[audio])")
+    ap.add_argument("--images", action="store_true", help="also answer about pictures, POST /predict_image (needs judith[images])")
     a = ap.parse_args(argv)
     kw = {"backend": "onnx"} if a.backend == "onnx" else {"device": a.device}
     model = load(a.model, **kw)
@@ -151,11 +157,14 @@ def main(argv=None):
             ap.error("several --heads need router mode (--multilingual)")
         heads = heads[0]
         model._heads(heads)         # fitted on another model: say so now
-    listener = None
+    listener = viewer = None
+    if a.images:
+        from .images import Viewer
+        viewer = Viewer(device=a.device)
     if a.audio:
         from .audio import Listener
         listener = Listener(device=a.device)
-    handler = make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None, heads, listener)
+    handler = make_handler(model, name, os.environ.get("JUDITH_API_KEY") or None, heads, listener, viewer)
     srv = ThreadingHTTPServer((a.host, a.port), handler)
     auth = "API key required" if os.environ.get("JUDITH_API_KEY") else "no API key (JUDITH_API_KEY unset)"
     print(f"judith serving {name} on http://{a.host}:{a.port} ({auth})", flush=True)

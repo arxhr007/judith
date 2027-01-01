@@ -6,7 +6,8 @@
 --state / each line of --states may be JSON (an object or list) or plain text. Options: --device cuda|cpu,
 --fast (read each state once instead of twice), --cpu-bf16, --min-confidence X (mark answers below X as abstain),
 --long (read a long --state in overlapping windows instead of cutting it).
---questions also takes a ready-made set (email, support, moderation, guard, model_choice); --audio FILE a recording.
+--questions also takes a ready-made set (email, support, moderation, guard, model_choice); --audio, --image and --video
+take a file (--no-look: only the text and speech in it, without the picture model).
 Serve over HTTP with: judith-serve MODEL [--port 8000].
 Export for onnxruntime (no PyTorch needed afterwards): judith export-onnx MODEL [--out DIR]; then --backend onnx.
 Learn from labelled examples: judith fit MODEL examples.jsonl --out heads.npz; then --heads heads.npz.
@@ -78,7 +79,10 @@ def main(argv=None):
     g.add_argument("--state", help="one state: JSON or plain text")
     g.add_argument("--states", help="file with one state per line (JSON or plain text)")
     g.add_argument("--audio", help="a recording (needs judith[audio])")
-    ap.add_argument("--language", default=None, help="language spoken in --audio, such as en (default: recognised)")
+    g.add_argument("--image", help="a picture (needs judith[images])")
+    g.add_argument("--video", help="a video file (needs judith[images,audio] and ffmpeg)")
+    ap.add_argument("--no-look", action="store_true", help="for --image and --video: use only the text and speech in it")
+    ap.add_argument("--language", default=None, help="language spoken in --audio or --video, such as en (default: recognised)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--cpu-bf16", action="store_true")
@@ -95,6 +99,11 @@ def main(argv=None):
     kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None}
     if a.audio is not None:
         print(json.dumps(model.predict_audio(a.audio, qs, language=a.language, **kw), ensure_ascii=False, indent=1))
+        return
+    if a.image is not None or a.video is not None:
+        out = (model.predict_image(a.image, qs, look=not a.no_look, **kw) if a.image is not None else
+               model.predict_video(a.video, qs, look=not a.no_look, language=a.language, **kw))
+        print(json.dumps(out, ensure_ascii=False, indent=1))
         return
     if a.state is not None:
         fn = model.predict_long if a.long else model.predict

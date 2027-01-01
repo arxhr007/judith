@@ -47,7 +47,7 @@ def test_handshake():
     assert s.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     assert s.handle([1])["error"]["code"] == -32600
     assert [t["name"] for t in ask(s, "tools/list")["result"]["tools"]] == ["decide", "decide_many"]
-    assert "decide_recording" in [t["name"] for t in Server(Model, audio=True).tools]
+    assert "decide_recording" in [t["name"] for t in Server(Model, ["audio"]).tools]
 
 
 def test_answers():
@@ -59,7 +59,7 @@ def test_answers():
         "l": {"answer": 1, "confidence": 0.6, "meaning": "high", "others": {"0": 0.4}}}
     assert len(call(s, "decide_many", texts=["a", "b"], questions=Q)[2]["results"]) == 2
     assert set(call(s, "decide", text="hi", questions=Q, ready_made="guard")[2]) == {"q", "request"}
-    assert call(Server(Model, audio=True), "decide_recording", path="a.mp3", questions=Q)[2]["transcript"] == "words"
+    assert call(Server(Model, ["audio"]), "decide_recording", path="a.mp3", questions=Q)[2]["transcript"] == "words"
 
 
 @pytest.mark.parametrize("name, args", [

@@ -532,4 +532,17 @@ class Base:
         from .audio import predict_audio
         return predict_audio(self, audio, questions, language, sampling_rate, listener, **kw)
 
+    def predict_image(self, image, questions, look: bool = True, viewer=None, **kw) -> Dict[str, Any]:
+        """Answer questions about a picture (path, bytes, PIL image or RGB array) from its text and, unless look=False, from what a
+        small picture model sees in it; adds "picture". See judith/images.py; needs judith[images]."""
+        from .images import predict_image
+        return predict_image(self, image, questions, look, viewer, **kw)
+
+    def predict_video(self, path, questions, look: bool = True, frames: int = 4, language: str = None, viewer=None, listener=None,
+                      **kw) -> Dict[str, Any]:
+        """Like predict_image for a video file: `frames` still pictures, their text and the speech; adds "video". Needs
+        judith[images,audio] and ffmpeg."""
+        from .images import predict_video
+        return predict_video(self, path, questions, look, frames, language, viewer, listener, **kw)
+
     system_one = predict  # Laya's name for the same call

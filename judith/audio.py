@@ -21,7 +21,7 @@ RATE = 16_000
 SPEECH_MODEL = "openai/whisper-large-v3-turbo"
 # What ffmpeg may open. Playlists and the like are left out: they can make it read other files or addresses.
 CONTAINERS = ["mov", "mp4", "m4a", "3gp", "3g2", "mj2", "matroska", "webm",
-              "aac", "amr", "asf", "aiff", "caf", "mp3", "wav", "ogg", "flac"]
+              "aac", "amr", "asf", "aiff", "caf", "mp3", "wav", "ogg", "flac", "avi", "mpegts", "flv"]
 # The languages Judith is tested in. Choosing among all 99 of Whisper's, it took some short English calls for Icelandic.
 LANGUAGES = "ar bg de el en es fr hi id it ja ko nl pl pt ru sw ta th tr ur vi zh".split()
 UNSURE = -0.9                      # mean log-probability of a sentence's words; the surest one of each of 300 calls was above -0.6
