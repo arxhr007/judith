@@ -21,9 +21,10 @@ __all__ = ["Judith", "JudithOnnx", "Listener", "Router", "detect", "load", "load
            "Viewer", "__version__"]
 
 
-def load(path: str, device: str = None, cpu_bf16: bool = False, quantize: bool = False, backend: str = None,
+def load(path: str = "arxhr007/judith-v2", device: str = None, cpu_bf16: bool = False, quantize: bool = False, backend: str = None,
          threads: int = None):
     """Load a Judith model: a local model folder, or a Hugging Face model id (downloaded once, then cached).
+    Without a name: judith-v2, the English model.
 
     backend=None (default): PyTorch, or ONNX Runtime for a lite model, which has no PyTorch weights.
     backend="torch": device "cuda", "cpu" or None (GPU if available); cpu_bf16 runs bfloat16 on CPU

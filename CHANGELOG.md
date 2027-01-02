@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `judith.load()` without a name loads `judith-v2`, the English model.
 - NOTICE says which small pieces follow Laya, and that Judith is independent of TypeSafe and Convai Innovations. The docs warn against teaching
   Judith with Jev's answers, which TypeSafe's customer agreement forbids.
 

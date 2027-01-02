@@ -14,8 +14,8 @@ Made for the small decisions inside apps and agents: routing messages, filtering
 
 - **Fast:** about 40 ms per text on a laptop GPU, half a second or less on its CPU.
 - **Long texts:** up to 16,384 tokens in one piece.
-- **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English (767 MB),
-  [judith-ml-v2](https://huggingface.co/arxhr007/judith-ml-v2) for other languages (621 MB, tested in 23).
+- **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English,
+  [judith-ml-v2](https://huggingface.co/arxhr007/judith-ml-v2) for other languages (tested in 23). Both have a lite version.
 - **Learns from your examples** in seconds, without training.
 - **Tells you how much you can automate,** measured on [your own examples](docs/questions.md#how-much-can-be-automated).
 - **Order does not matter:** shuffling the options never changed an answer in our tests.
@@ -49,6 +49,16 @@ out["answers"]["team"]["choice"]       # "billing"
 out["answers"]["spam"]["noul"]         # 0.04, the probability of yes
 out["answers"]["urgency"]["level"]     # 0, the most likely level
 ```
+
+### Which model do I get?
+
+Installing brings only the code. The model is downloaded the first time you use it, then kept on your computer.
+
+| You install | You get | Download | For other languages |
+|---|---|---|---|
+| `pip install judith` | the model you name, here `judith-v2` | 770 MB | `judith-ml-v2` (655 MB) |
+| `pip install "judith[onnx]"` | the same, and it also runs the lite models: `judith-v2-lite` | 454 MB | `judith-ml-v2-lite` (549 MB) |
+| `npm install judith` | `judith-v2-lite`, unless you name another lite model | 454 MB | `judith-ml-v2-lite` (549 MB) |
 
 ## Questions
 

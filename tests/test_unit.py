@@ -479,3 +479,18 @@ def test_format_2_onnx_gives_the_same_answers(tiny):
     heads = tiny.fit(_labelled(60, 3))          # fitted with PyTorch, used with ONNX
     a, b = (m.predict(_text(30, 8), Q2, heads=heads)["answers"]["colour"] for m in (tiny, ox))
     assert a["fitted"] and a["probabilities"] == pytest.approx(b["probabilities"], abs=2e-3)
+
+
+def test_load_without_a_name_takes_the_english_model(monkeypatch):
+    import huggingface_hub
+
+    import judith
+    asked = []
+
+    def stop(name):
+        asked.append(name)
+        raise OSError("no download in a test")
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", stop)
+    with pytest.raises(OSError):
+        judith.load()
+    assert asked == ["arxhr007/judith-v2"]
