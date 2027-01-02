@@ -6,7 +6,7 @@
 </h1>
 
 **A small, fast decision model.** Give it a text (or JSON) and typed questions: pick one option, yes or no, or a score. It
-answers all of them in one pass, with a probability for every answer. No LLM call needed.
+answers all of them in one call, with a probability for every answer. No LLM call needed.
 
 Made for the small decisions inside apps and agents: routing messages, filtering spam, guardrails, intent, moderation, triage.
 
@@ -119,14 +119,14 @@ Milliseconds per text (median), on a laptop with an RTX 5060 and a 16-thread CPU
 - **The multilingual model can overlook one bad sentence among many harmless ones.** Ask about each message separately.
 - **Star ratings and other levels** are its weakest question type (45% exactly right on 1 to 5 stars).
 - **Questions in one call influence each other.** On unfamiliar tasks, four extra questions took it from 74% right to 70%. `separate=True`
-  avoids that; [what it costs](docs/questions.md#several-questions-in-one-call).
+  avoids that, and short texts on a GPU are read that way by default; [what it costs](docs/questions.md#several-questions-in-one-call).
 - It does not reason over many steps and knows only what is in the text.
 
 More in the [model card](docs/model-card.md).
 
 ## How it works
 
-All questions and options go in front of the text, in a single pass through an encoder. Every option has its own marker, and its score is read
+All questions and options go in front of the text, in a single pass through an encoder (short texts on a GPU: one for each question). Every option has its own marker, and its score is read
 from there. Options cannot see each other and share their positions, so their order carries no signal. Questions cannot see each
 other either, but the text sees all of them, so they still [influence each other a little](docs/questions.md#several-questions-in-one-call).
 Probabilities are calibrated on separate validation data.

@@ -4,7 +4,8 @@ supplies the tokenizer, the window size and _forward(built, types) -> logits per
 
 Two model formats (judith.json, "format_version"). In both, the options of a question share positions and cannot see
 each other, and neither can the questions of a call, so their order does not matter. The text sees all of them, though, and
-every question reads the text: what else is asked changes an answer a little. separate=True reads once per question.
+every question reads the text: what else is asked changes an answer a little. With separate=True the text is read once
+per question.
   1  [CLS] type question: text  [MASK] option ... [SEP]  state [SEP]
      An option's score comes from the mean of its tokens. Texts up to 2,048 tokens; longer ones in windows.
   2  [BOS] [Q] text  [O] option ... [SEP_SCHEMA]  [SEG_user] state [EOS]
@@ -18,6 +19,7 @@ import numpy as np
 TYPE = {"choice": 0, "noul": 1, "score": 2}
 FORMATS = (1, 2)
 BATCH_TOKENS = 16_384
+SHORT = 150       # tokens of text up to which, on a GPU, each question reads the text on its own unless told otherwise
 
 
 def _lsm(z):
@@ -252,7 +254,20 @@ class Base:
     def _raw(self, rows, states, batch_size, two_orders=True, vectors=None, separate=False):
         """Logits per state per question, averaged over the given and the reversed order (or the given order only).
         states: texts, or lists of token ids (used by predict_long). vectors: see _forward. separate: each question
-        reads the text on its own."""
+        reads the text on its own; True, False or a list with one of them per state."""
+        if isinstance(separate, list):
+            if len(set(separate)) > 1:
+                res, dropped, vecs = ([None] * len(states) for _ in range(3))
+                for way in (False, True):
+                    at, v = [i for i, x in enumerate(separate) if x == way], None if vectors is None else []
+                    for k, i in enumerate(at):
+                        if not k:
+                            z, d = self._raw(rows, [states[i] for i in at], batch_size, two_orders, v, way)
+                        res[i], dropped[i], vecs[i] = z[k], d[k], v[k] if v else None
+                if vectors is not None:
+                    vectors += vecs
+                return res, dropped
+            separate = separate[0] if separate else False
         if separate and len(rows) > 1:
             return self._raw_separate(rows, states, batch_size, two_orders, vectors)
         n, two_orders = len(rows), two_orders and self.format == 1
@@ -312,6 +327,19 @@ class Base:
             rows.append({"type": q["type"], "ins": ins, "options": opts})
             keys.append(k)
         return qids, rows, keys
+
+    def _way(self, separate, thresholds, heads, rows, sizes):
+        """For texts of these sizes: does each question read the text on its own? If the caller does not say (None): as the
+        cutoffs or heads were made, else for short texts on a GPU, where it takes hardly any longer."""
+        if separate is None and isinstance(thresholds, dict) and "questions" in thresholds:
+            separate = bool(thresholds.get("separate"))
+        if separate is None and heads is not None:
+            separate = heads.separate
+        if separate is None and isinstance(thresholds, dict):
+            separate = False
+        if separate is None:
+            return [len(rows) > 1 and self.format == 2 and str(self.device).startswith("cuda") and n <= SHORT for n in sizes]
+        return [bool(separate) and len(rows) > 1] * len(sizes)
 
     def _null_logits(self, rows, calibrate, separate=False):
         if not calibrate or not any(self.alpha.get(r["type"], 0) for r in rows):
@@ -391,7 +419,7 @@ class Base:
     def predict_batch(self, states: List[Union[str, dict, list]], questions: Dict[str, Dict[str, Any]],
                       batch_size: int = 4, calibrate: bool = True, fast: bool = False,
                       min_confidence: float = None, thresholds=None, escalate=None, heads=None,
-                      separate: bool = False) -> List[Dict[str, Any]]:
+                      separate: bool = None) -> List[Dict[str, Any]]:
         """Answer the same questions for many states. Returns one result per state, in Laya's layout.
 
         fast=True (format 1 models) reads each state once (given order) instead of twice (given and reversed,
@@ -407,18 +435,21 @@ class Base:
         "escalated": True, with Judith's own kept under "judith_answer".
         heads: what model.fit learned from labelled examples; the questions it has a head for are answered with it and
         marked "fitted": True.
-        separate=True: each question reads the text on its own, as if it were the only one. In one pass the questions of a
-        call cannot see each other, but the text sees them all, so they influence each other a little. Takes longer.
+        separate: True: each question reads the text on its own, as if it were the only one. False: one pass for all; the
+        questions cannot see each other, but the text sees them all, so they influence each other a little. None (default):
+        True for texts of up to 150 tokens on a GPU, else False; with cutoffs or heads, the way they were made. Results read
+        question by question have "separate": True in their usage.
         A state with nothing to read (empty, or only empty fields) gets the same probability for every option and
         "empty": True in its usage; None is an error."""
-        thresholds = self._thresholds(thresholds, separate)
+        given, thresholds = thresholds, self._thresholds(thresholds, separate)
         vectors, calibrate = self._heads(heads), calibrate or heads is not None
         if not questions:
             return [{"model": "judith", "answers": {}, "usage": {"input_tokens": 0}} for _ in states]
         qids, rows, keys = self._prepare(questions)
         texts = [_text(s) for s in states]
-        logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast, vectors=vectors, separate=separate)
-        null = self._null_logits(rows, calibrate, separate)
+        way = self._way(separate, given, heads, rows, [len(self._toks(t)) for t in texts])
+        logits, dropped = self._raw(rows, texts, batch_size, two_orders=not fast, vectors=vectors, separate=way)
+        null = self._null_logits(rows, calibrate, bool(separate))
         out = []
         for i, (zs, drop, text, state) in enumerate(zip(logits, dropped, texts, states)):
             n_state = len(self._toks(text))
@@ -436,12 +467,13 @@ class Base:
                 answers = self._decide(state, answers, questions, thresholds, escalate)
             out.append({"model": "judith", "answers": answers,
                         "usage": {"state_tokens": n_state, "state_tokens_dropped": drop,
-                                  "truncated": drop > 0, **({"empty": True} if empty else {})}})
+                                  "truncated": drop > 0, **({"empty": True} if empty else {}),
+                                  **({"separate": True} if way[i] else {})}})
         return out
 
     def predict(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                 calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
-                escalate=None, heads=None, separate: bool = False) -> Dict[str, Any]:
+                escalate=None, heads=None, separate: bool = None) -> Dict[str, Any]:
         """Answer typed questions about one state: every question in one encoder pass (format 1 models: run in the
         given and the reversed order and averaged; fast=True: given order only). thresholds / escalate / heads /
         separate: see predict_batch."""
@@ -463,7 +495,7 @@ class Base:
     def predict_long(self, state: Union[str, dict, list], questions: Dict[str, Dict[str, Any]],
                      window: int = None, stride: int = None, aggregate: str = "auto", batch_size: int = 4,
                      calibrate: bool = True, fast: bool = False, min_confidence: float = None, thresholds=None,
-                     escalate=None, heads=None, separate: bool = False) -> Dict[str, Any]:
+                     escalate=None, heads=None, separate: bool = None) -> Dict[str, Any]:
         """Answer questions about a long state. A format 2 model reads up to its context (16,384 tokens) in one piece,
         so this is the same as predict until a text is longer than that. Otherwise the state is read in overlapping
         windows (shared batches) and the answers are combined per question.
@@ -480,7 +512,7 @@ class Base:
         Each answer carries "window": the deciding window's index and token range, and the window count. Except for
         yes/no with "long_noul", the deciding window's confidence is not calibrated for the whole document.
         thresholds / escalate / heads / separate: see predict_batch (escalate gets the whole state; heads answer per window)."""
-        thresholds = self._thresholds(thresholds, separate)
+        given, thresholds = thresholds, self._thresholds(thresholds, separate)
         vectors, calibrate = self._heads(heads), calibrate or heads is not None
         if aggregate not in ("auto", "mean"):
             raise ValueError('aggregate must be "auto" or "mean"')
@@ -500,9 +532,10 @@ class Base:
         if starts[-1] + window < len(ids):
             starts.append(len(ids) - window)
         spans = [(s, min(len(ids), s + window)) for s in starts]
+        way = self._way(separate, given, heads, rows, [len(ids)])[0]
         logits, _ = self._raw(rows, [ids[a:b] for a, b in spans], batch_size, two_orders=not fast, vectors=vectors,
-                              separate=separate)
-        null = self._null_logits(rows, calibrate, separate)
+                              separate=way)
+        null = self._null_logits(rows, calibrate, way)
         per = [self._probs(zs, rows, null, calibrate, b - a) for zs, (a, b) in zip(logits, spans)]   # [window][question]
         fitted = ()
         if heads is not None:
@@ -529,7 +562,7 @@ class Base:
             answers = self._decide(state, answers, questions, thresholds, escalate)
         return {"model": "judith", "answers": answers,
                 "usage": {"state_tokens": len(ids), "windows": len(spans), "window_tokens": window,
-                          "truncated": False}}
+                          "truncated": False, **({"separate": True} if way else {})}}
 
     def _heads(self, heads):
         """Checks that the heads belong to this model; returns the list the encoder's vectors go into (or None)."""
@@ -549,7 +582,8 @@ class Base:
         examples: [(state, questions, gold)] as for fit_thresholds; gold may leave questions out. From about 30 per
         question on it can help, a few hundred are better. Returns judith.fit.Heads: print it for the measured gain,
         pass it as heads= to the predict calls and to fit_thresholds, keep it with heads.save(path) and
-        judith.load_heads(path). separate: as in the predict calls, use the same there. Format 2 models only."""
+        judith.load_heads(path). separate: as in the predict
+        calls, which then ask the same way. Format 2 models only."""
         from .fit import Heads, order, signature
         if self.format == 1:
             raise ValueError("fit needs a format 2 model")
@@ -570,7 +604,7 @@ class Base:
                             o = order(r)
                             right = int(np.flatnonzero(o == self._right(r, k, gold[qid]))[0])
                             data.setdefault(signature(r), []).append((p[o], text_v, question_v, option_v[o], right))
-        return Heads.fitted(self._name(), data, min_examples)
+        return Heads.fitted(self._name(), data, min_examples, separate)
 
     @staticmethod
     def _right(r, keys, gold):
@@ -584,21 +618,21 @@ class Base:
         raise ValueError(f"{gold!r} is not an answer to the {r['type']} question {r['ins']!r}")
 
     def check(self, examples, target_accuracy: float = 0.9, heads=None, learn: bool = False, batch_size: int = 4,
-              separate: bool = False):
+              separate: bool = None):
         """Test this model on your own labelled examples: how much of each question can run without a person, if the accepted
         answers should be right at least target_accuracy of the time on new texts (see judith/check.py).
 
         examples: [(state, questions, gold)] as for fit, a few hundred are best. heads: from fit, on other examples than these.
         learn=True learns from a random half of the examples and checks on the other half. Returns a Report: print it, pass
         report.thresholds as thresholds= to the predict calls (with learn=True also heads=report.heads), keep it with
-        report.save(path) and judith.load_cutoffs(path). separate: as in the predict calls; the cutoffs belong to that way of
-        asking."""
+        report.save(path) and judith.load_cutoffs(path). separate: as in the predict calls, which then
+        ask the same way; by default as the heads were made, else one pass."""
         from .check import check
         return check(self, examples, target_accuracy, heads, learn, batch_size, separate)
 
     def fit_thresholds(self, examples, target_accuracy: float = 0.9, max_escalate_accuracy: float = 1 / 3,
                        fast: bool = False, batch_size: int = 4, heads=None,
-                       coverage: float = 0.9, separate: bool = False) -> Dict[str, Dict[str, float]]:
+                       coverage: float = 0.9, separate: bool = None) -> Dict[str, Dict[str, float]]:
         """Fit accept / escalate cutoffs per question type on labelled examples like your traffic, and the cutoff "set" of
         the prediction sets, which then hold the right answer in `coverage` of such cases. The accept cutoff just reaches the
         target on these examples, so on new texts it often falls a little short: check() is the careful way.
@@ -608,6 +642,7 @@ class Base:
         it as thresholds= to predict. Types with fewer than 30 examples are left out (too few to fit)."""
         from .decide import fit_set, fit_thresholds
         conf, right, p_right = {}, {}, {}
+        separate = bool(heads and heads.separate) if separate is None else separate
         for state, questions, gold in examples:
             out = self.predict_batch([state], questions, batch_size, fast=fast, heads=heads, separate=separate)[0]["answers"]
             for qid, g in gold.items():

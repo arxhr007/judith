@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "judith"
-version = "0.2.0"
-description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one pass"
+version = "0.3.0"
+description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one call"
 readme = "docs/pypi.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"

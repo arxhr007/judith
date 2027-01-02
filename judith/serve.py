@@ -5,7 +5,7 @@
 
 Endpoints (JSON in, JSON out):
     GET  /health          {"status": "ok", "model": "..."}
-    POST /predict         {"state": ..., "questions": {...}, "separate": false, "min_confidence": null, "thresholds": null}
+    POST /predict         {"state": ..., "questions": {...}, "separate": null, "min_confidence": null, "thresholds": null}
     POST /predict_batch   {"states": [...], "questions": {...}, ...same options}
     POST /predict_long    {"state": ..., "questions": {...}, "window": null, "stride": null, "aggregate": "auto", ...}
     POST /predict_audio   {"audio": "<base64 of a recording>", "questions": {...}, "language": null, ...}  (with --audio)
@@ -88,7 +88,7 @@ def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=No
                     req["questions"] = ready_made(req["questions"])
                 if not isinstance(req.get("questions"), dict):
                     raise ValueError('the body needs a "questions" object')
-                common = {"fast": bool(req.get("fast", False)), "separate": bool(req.get("separate", False)),
+                common = {"fast": bool(req.get("fast", False)), "separate": req.get("separate"),
                           "min_confidence": req.get("min_confidence"),
                           "thresholds": req.get("thresholds", cutoffs)}
                 if heads is not None:

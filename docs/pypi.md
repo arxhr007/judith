@@ -1,7 +1,7 @@
 # Judith
 
 **A small, fast decision model.** Give it a text and typed questions: pick one option, yes or no, or a score. It answers all of them in one
-pass, with a probability for every answer. It runs on your own computer.
+call, with a probability for every answer. It runs on your own computer.
 
 ```
 pip install judith

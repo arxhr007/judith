@@ -213,16 +213,16 @@ class _Head:
 
 class Heads:
     """Fitted heads by question. `report`: per question what was measured, also for the ones that were not better;
-    `model`: the model they belong to (its vectors mean nothing to another one)."""
+    `model`: the model they belong to (its vectors mean nothing to another one); `separate`: how the questions were asked."""
 
-    def __init__(self, model, heads=None, report=None):
-        self.model, self.heads, self.report = model, heads or {}, report or {}
+    def __init__(self, model, heads=None, report=None, separate=False):
+        self.model, self.heads, self.report, self.separate = model, heads or {}, report or {}, bool(separate)
 
     @classmethod
-    def fitted(cls, model, data, min_examples=20):
+    def fitted(cls, model, data, min_examples=20, separate=False):
         """data: {signature: [(probabilities, vector of the text, of the question, of the options, right option)]}, options
         in the order of order()."""
-        out = cls(model)
+        out = cls(model, separate=separate)
         for s, items in data.items():
             p, text, question, options, y = (np.stack(x) for x in zip(*items))
             if len(y) < min_examples or len(np.unique(y)) < 2:
@@ -258,7 +258,8 @@ class Heads:
         return out, fitted
 
     def save(self, path):
-        meta = {"format": FORMAT, "model": self.model, "report": self.report, "heads": list(self.heads)}
+        meta = {"format": FORMAT, "model": self.model, "report": self.report, "heads": list(self.heads),
+                "separate": self.separate}
         arrays = {"meta": json.dumps(meta)}
         for i, h in enumerate(self.heads.values()):
             arrays.update({f"{i}.x": h.x.astype(np.float32), f"{i}.t": np.float32(h.t)})
@@ -275,7 +276,7 @@ def load_heads(path):
         meta = json.loads(str(z["meta"]))
         if meta.get("format") != FORMAT:
             raise ValueError(f"heads file has format {meta.get('format')}, this package reads {FORMAT}")
-        out = Heads(meta["model"], report=meta["report"])
+        out = Heads(meta["model"], report=meta["report"], separate=meta.get("separate", False))
         for i, s in enumerate(meta["heads"]):
             h = _Head()
             h.x, h.t = z[f"{i}.x"].astype(float), float(z[f"{i}.t"])

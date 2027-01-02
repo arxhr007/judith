@@ -88,7 +88,7 @@ def check(argv):
         ap.error("give --heads or --learn, not both")
     examples = _examples(ap, a.examples, a.questions)
     heads = load_heads(a.heads) if a.heads else None
-    report = load(a.model, device=a.device).check(examples, a.target, heads=heads, learn=bool(a.learn), separate=a.separate)
+    report = load(a.model, device=a.device).check(examples, a.target, heads=heads, learn=bool(a.learn), separate=a.separate or None)
     print(report)
     if a.learn:
         print("saved:", report.heads.save(a.learn))
@@ -133,7 +133,8 @@ def main(argv=None):
     ap.add_argument("--language", default=None, help="language spoken in --audio or --video, such as en (default: recognised)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
-    ap.add_argument("--separate", action="store_true", help="each question reads the text on its own (slower)")
+    ap.add_argument("--separate", action=argparse.BooleanOptionalAction, default=None,
+                    help="each question reads the text on its own, or all in one pass (default: on its own for short texts on a GPU)")
     ap.add_argument("--cpu-bf16", action="store_true")
     ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
     ap.add_argument("--min-confidence", type=float, default=None)

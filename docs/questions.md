@@ -80,13 +80,13 @@ out["usage"]               # {"state_tokens": 35, "state_tokens_dropped": 0, "tr
 | Argument | Default | Effect |
 |---|---|---|
 | `fast` | `False` | No effect on judith-v2 and judith-ml-v2, which always read once. Format 1 models (judith-v1) read twice, with the options in the given and in reversed order; `True` reads once, about 2x faster. |
-| `separate` | `False` | `True`: each question reads the text on its own, see [below](#several-questions-in-one-call). |
+| `separate` | `None` | `True`: each question reads the text on its own. `False`: all in one pass. By default the first for texts of up to 150 tokens on a GPU, else the second, see [below](#several-questions-in-one-call). |
 | `calibrate` | `True` | `False` returns the raw model softmax. |
 | `batch_size` (`predict_batch`) | 4 | States per forward pass. |
 
 ## Several questions in one call
 
-All questions of a call are answered in one pass. They cannot see each other, but the text sees them all and every question reads the
+Judith can answer all questions of a call in one pass. They cannot see each other, but the text sees them all and every question reads the
 text, so what else you ask can change an answer. Measured on validation questions (bold: significant, p < 0.05):
 
 | One question | Right when asked alone | Right with others in the call |
@@ -107,11 +107,14 @@ text, so what else you ask can change an answer. Measured on validation question
 | GPU, 4,000 tokens | 342 | 1,836 |
 | judith-v2-lite on a CPU, short text | 638 | 1,227 |
 
-So use it for short texts on a GPU, and wherever an answer matters more than the time. Questions that belong together in the data lost less
+**By default** texts of up to 150 tokens (about 110 words) on a GPU are read question by question, and everything else in one pass.
+`usage` then has `"separate": True`. So the same questions can get slightly different answers on a CPU; give `separate` yourself if that
+matters. For many short texts in `predict_batch`, `separate=False` is about three times as fast (11 against 35 ms per text with five questions).
+Longer texts where an answer matters more than the time: `separate=True`. Questions that belong together in the data lost less
 (86.8% to 86.2%, not significant). Hiding the questions from the text would cost nothing, but it lost 3 to 4 points.
 
-`fit`, `check` and `fit_thresholds` take `separate` too: use the same value there as when you predict. The command line has `--separate`, the
-server `"separate": true`.
+`fit`, `check` and `fit_thresholds` use one pass unless you give `separate=True`; predict calls with their cutoffs or heads then ask the same
+way. The command line has `--separate` and `--no-separate`, the server `"separate": true` or `false`.
 
 ## Many inputs
 

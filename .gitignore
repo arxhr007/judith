@@ -13,3 +13,5 @@ fresh_raw/
 !examples/*.jsonl
 *.pt
 *.safetensors
+node_modules/
+*.tgz

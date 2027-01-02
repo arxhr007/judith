@@ -63,7 +63,7 @@ def test_health_and_predict_pass_options(plain):
     assert _call(url, "/health") == (200, {"status": "ok", "model": "stub"})
     code, out = _call(url, "/predict", {"state": "hi", "questions": Q, "fast": True, "thresholds": "default"})
     assert code == 200 and out["answers"]["q"]["confidence"] == 0.9
-    assert stub.seen[-1] == {"fast": True, "separate": False, "min_confidence": None, "thresholds": "default"}
+    assert stub.seen[-1] == {"fast": True, "separate": None, "min_confidence": None, "thresholds": "default"}
 
 
 def test_bad_requests(plain):

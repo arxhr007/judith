@@ -161,13 +161,14 @@ def load_cutoffs(path):
     return out
 
 
-def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_size=4, separate=False):
+def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_size=4, separate=None):
     """See Judith.check."""
     from .decide import fit_set
     if not 0.5 <= target_accuracy <= 0.999:
         raise ValueError("target_accuracy must be between 0.5 and 0.999")
     if learn and heads is not None:
         raise ValueError("give heads= or learn=True, not both")
+    separate = bool(heads and heads.separate) if separate is None else bool(separate)
     asked, seen, unique = {}, set(), []
     for number, (state, questions, gold) in enumerate(examples, 1):
         for qid in gold:

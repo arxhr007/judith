@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2027-01-02)
 
-- `separate=True` for the predict calls, `fit`, `check` and `fit_thresholds` (`--separate`, `"separate": true`): each question reads the text on
-  its own. The documentation said that questions in one call are answered as if asked alone. That was wrong: they influence each other through
+- Each question can read the text on its own: `separate=True` for the predict calls, `fit`, `check` and `fit_thresholds` (`--separate`,
+  `"separate": true`). **New default:** on a GPU, texts of up to 150 tokens are read that way, so answers to several questions in one call
+  can differ from 0.2.0. `separate=False` gives the old answers and is about 3x faster for many short texts in `predict_batch`. Cutoffs and heads
+  keep the way they were made.
+- The documentation said that questions in one call are answered as if asked alone. That was wrong: they influence each other through
   the text. [Measured](docs/questions.md#several-questions-in-one-call): four extra questions cost 1.5 to 4 points.
 - The options of a choice question can be a plain list.
 - Clear errors for `None` as the text, questions without `instructions` or `type`, and criteria of the wrong shape. Before, `None` and missing

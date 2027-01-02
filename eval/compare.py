@@ -77,12 +77,13 @@ def main():
     ap.add_argument("--laya-subfolder", default=None)
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--separate", action="store_true", help="each question on its own; the published tables are from one pass")
     ap.add_argument("--out", default="results/compare.json")
     a = ap.parse_args()
     rows = [json.loads(line) for line in open(a.test, encoding="utf8") if line.strip()]
 
     m = judith.load(a.model, device=a.device)
-    preds = {"judith": run("judith", lambda st, qs: m.predict_batch(st, qs, fast=a.fast), rows, 8)}
+    preds = {"judith": run("judith", lambda st, qs: m.predict_batch(st, qs, fast=a.fast, separate=a.separate), rows, 8)}
     m = None  # free the GPU before loading Laya
     if a.laya:
         import laya

@@ -255,15 +255,44 @@ def test_separate_questions_do_not_influence_each_other(tiny):
                 assert got["answers"][k]["confidence"] == pytest.approx(want["confidence"], abs=2e-4)
 
 
-def test_cutoffs_belong_to_the_way_of_asking(tiny):
+def test_short_texts_on_a_gpu_are_read_question_by_question(tiny):
+    from types import SimpleNamespace as Heads
+    texts, (_, rows, _) = [_text(40, 1), _text(300, 2), _text(7, 3)], tiny._prepare(Q2)
+    way, sizes = tiny._way, [10, 150, 151]
+    assert way(None, None, None, rows, sizes) == [False] * 3               # this model is on the CPU
+    tiny.device = "cuda:0"
+    assert way(None, None, None, rows, sizes) == way(None, "default", None, rows, sizes) == [True, True, False]
+    assert way(None, None, None, rows[:1], sizes) == [False] * 3
+    assert way(False, None, None, rows, sizes) == [False] * 3 and way(True, None, None, rows, sizes) == [True] * 3
+    for made in (True, False):                                             # cutoffs and heads: the way they were made
+        assert way(None, {"questions": {}, "separate": made}, None, rows, sizes) == [made] * 3
+        assert way(None, None, Heads(separate=made), rows, sizes) == [made] * 3
+    for older in ({"questions": {}}, {"choice": {}}):
+        assert way(None, older, None, rows, sizes) == [False] * 3
+    tiny.device = "cpu"
+    va, vb, vm = [], [], []
+    a, b = tiny._raw(rows, texts, 4, vectors=va, separate=True)[0], tiny._raw(rows, texts, 4, vectors=vb)[0]
+    mixed = tiny._raw(rows, texts, 4, vectors=vm, separate=[True, False, True])[0]
+    for i, (z, v) in enumerate(((a, va), (b, vb), (a, va))):
+        assert all(np.allclose(x, y, atol=1e-5) for x, y in zip(mixed[i], z[i]))
+        assert all(np.allclose(x, y, atol=1e-4) for p, q in zip(vm[i], v[i]) for x, y in zip(p, q))
+    assert tiny.predict(texts[0], Q2, separate=True)["usage"]["separate"] is True
+    assert "separate" not in tiny.predict(texts[0], Q2)["usage"]
+
+
+def test_cutoffs_belong_to_the_way_of_asking(tiny, tmp_path):
+    import judith
     report = tiny.check(_labelled(30, 1), separate=True)
     assert report.thresholds["separate"] is True
-    tiny.predict("w1", Q2, thresholds=report.thresholds, separate=True)
+    assert tiny.predict("w1", Q2, thresholds=report.thresholds)["usage"]["separate"] is True
     with pytest.raises(ValueError, match="separate=True"):
-        tiny.predict("w1", Q2, thresholds=report.thresholds)
+        tiny.predict("w1", Q2, thresholds=report.thresholds, separate=False)
     heads = tiny.fit(_labelled(120, 1), separate=True)
     state, q, gold = _labelled(1, 5)[0]
-    assert tiny.predict(state, q, heads=heads, separate=True)["answers"]["colour"]["choice"] == gold["colour"]
+    for h in (heads, judith.load_heads(heads.save(tmp_path / "h.npz"))):
+        out = tiny.predict(state, q, heads=h)
+        assert out["answers"]["colour"]["choice"] == gold["colour"] and out["usage"]["separate"] is True
+    assert tiny.check(_labelled(30, 2), heads=heads).thresholds["separate"] is True
 
 
 def test_empty_texts_get_no_opinion(tiny):
