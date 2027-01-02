@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2027-01-02)
 
+- `judith-serve` answers `POST /v1/systemone` and `GET /v1/models` in the format of TypeSafe's public API: programs that use its SDKs can ask
+  Judith by changing the address and the key. Extra `judith[serve]` reads their compressed requests. See
+  [the differences](docs/questions.md#programs-written-for-typesafes-api).
 - `judith.langchain.JudithClassifier`: Judith as a LangChain decision model, with tested wordings for LangChain's model router and its check of
   tool calls. Extra `judith[langchain]`, Python 3.11 or newer. See [docs/langchain.md](docs/langchain.md).
 - The ready-made question `difficulty` (set `model_choice`) describes its levels. Of 15 hard tasks it had not seen, 10 now reach the top level,

@@ -11,6 +11,8 @@ Endpoints (JSON in, JSON out):
     POST /predict_audio   {"audio": "<base64 of a recording>", "questions": {...}, "language": null, ...}  (with --audio)
     POST /predict_image   {"image": "<base64 of a picture>", "questions": {...}, "look": true, ...}  (with --images)
     POST /route           {"state": ...} -> {"model": "english" | "multilingual", "detect": {...}}  (router mode)
+    POST /v1/systemone    the System One format of TypeSafe's public API, for programs written for it (judith/systemone.py)
+    GET  /v1/models       the model's name, in the same format
 "questions" may also be the name of a ready-made set, such as "email" (judith/presets.py).
 "thresholds" is null, a cutoffs dict (one, or one per question type) or "default" (the model folder's own); answers
 then carry "decision": accept / verify / escalate. With --multilingual the server holds two models and routes each
@@ -30,7 +32,7 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import load, load_cutoffs, load_heads
+from . import load, load_cutoffs, load_heads, systemone
 from .presets import questions as ready_made
 
 MAX_BODY = 10 * 1024 * 1024
@@ -58,6 +60,10 @@ def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=No
         def do_GET(self):
             if self.path == "/health":
                 return self._send(200, {"status": "ok", "model": name})
+            if self.path.split("?")[0] == "/v1/models":
+                if not self._authorized():
+                    return self._send(401, {"detail": "missing or wrong API key (Authorization: Bearer <key>)"})
+                return self._send(200, systemone.models(name))
             return self._send(404, {"error": "not found"})
 
         def _authorized(self):
@@ -66,7 +72,35 @@ def make_handler(model, name, api_key=None, heads=None, listener=None, viewer=No
             got = self.headers.get("Authorization", "")
             return got.startswith("Bearer ") and hmac.compare_digest(got[7:].encode(), api_key.encode())
 
+        def _systemone(self):
+            """POST /v1/systemone: errors have the shape that clients of this format read, {"detail": ...}."""
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > MAX_BODY:
+                    raise systemone.Refused(413, f"the body is larger than {MAX_BODY} bytes")
+                body = self.rfile.read(max(n, 0))
+                if not self._authorized():
+                    raise systemone.Refused(401, "missing or wrong API key (Authorization: Bearer <key>)")
+                try:
+                    body = json.loads(systemone.unpack(body, self.headers.get("Content-Encoding"), MAX_BODY))
+                except systemone.Refused:
+                    raise
+                except (ValueError, RecursionError):
+                    raise systemone.Refused(400, "the body is not valid JSON; pictures (multipart) are not supported") from None
+                state, questions = systemone.request(body)
+                with lock:
+                    out = model.predict_long(state, questions, **({"heads": heads} if heads is not None else {}))
+                return self._send(200, systemone.response(out, body["questions"], name))
+            except systemone.Refused as e:
+                return self._send(e.status, {"detail": e.detail})
+            except ValueError as e:                 # such as questions that fill the context window
+                return self._send(400, {"detail": str(e)})
+            except Exception as e:  # noqa: BLE001 - report, keep serving
+                return self._send(500, {"detail": f"{type(e).__name__}: {e}"})
+
         def do_POST(self):
+            if self.path.split("?")[0] == "/v1/systemone":
+                return self._systemone()
             if not self._authorized():
                 return self._send(401, {"error": "missing or wrong API key (Authorization: Bearer <key>)"})
             n = int(self.headers.get("Content-Length") or 0)

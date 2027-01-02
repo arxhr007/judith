@@ -15,7 +15,6 @@ wording decides how well that works, so EASY, HARD, ROUTE and TOOL_RISK hold wor
 State can be a text, JSON data or messages: one message from a person is read as its text, others as role and content.
 Confidence is the probability of the answer given. Providers define it differently: a limit chosen for another does not carry over.
 """
-import json
 import os
 import threading
 from typing import Any
@@ -25,6 +24,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, convert_to_openai
 from pydantic import Field, PrivateAttr
 
 from . import Router, load, load_heads
+from .systemone import question
 
 # For ModelRouterMiddleware: say what the tasks are like, not what the models are like.
 ROUTE = "How hard is this task for an AI assistant?"
@@ -63,11 +63,6 @@ def _state(x):
     return x
 
 
-def _words(x):
-    """Instructions and criteria may be any JSON data; Judith takes text."""
-    return "" if x is None else x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)
-
-
 def _text(state):
     """The state as Judith reads it: one message from a person is its text."""
     if state is None or isinstance(state, (bool, int, float)):
@@ -77,18 +72,7 @@ def _text(state):
 
 def _question(name, q):
     """A LangChain question, or a plain dictionary like it, as Judith takes it."""
-    q = q if isinstance(q, dict) else q.model_dump()
-    kind, crit = q.get("type"), q.get("criteria")
-    if kind == "box":
-        raise ValueError(f"question {name!r}: Judith reads text and cannot find places in a picture")
-    if kind == "choice" and isinstance(crit, dict):
-        crit = {k: _words(v) for k, v in crit.items()}
-    elif kind == "noul" and isinstance(crit, dict):
-        yes, no = _words(crit.get("true")), _words(crit.get("false"))
-        crit = {"false": no or "anything else", "true": yes or "anything else"} if yes or no else None
-    elif kind == "score" and isinstance(crit, (list, tuple)):
-        crit = [_words(c) for c in crit]
-    return {"type": kind, "instructions": _words(q.get("instructions")), **({"criteria": crit} if crit else {})}
+    return question(name, q if isinstance(q, dict) else q.model_dump())
 
 
 class JudithClassifier(BaseDecisionModel):

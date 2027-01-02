@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "judith"
-version = "0.3.0"
+version = "0.4.0"
 description = "A small, fast decision model: typed questions (choice, yes/no, score) over text, answered in one call"
 readme = "docs/pypi.md"
 requires-python = ">=3.10"
@@ -29,6 +29,7 @@ dependencies = [
 onnx = ["onnxruntime>=1.22", "tokenizers>=0.20"]
 export = ["onnx>=1.16", "onnx-ir>=0.1", "onnxruntime>=1.22"]
 audio = ["soundfile>=0.12.1", "scipy>=1.10"]
+serve = ["backports-zstd>=1.0; python_version < '3.14'"]      # requests that TypeSafe's SDKs compress
 langchain = ["langchain-core>=1.8; python_version >= '3.11'"]
 images = ["pillow>=10", "rapidocr>=3.10", "onnxruntime>=1.17", "torchvision>=0.19", "transformers>=5.2"]
 dev = ["pytest>=8", "ruff>=0.6"]

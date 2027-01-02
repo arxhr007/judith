@@ -16,7 +16,7 @@ from .fit import load_heads
 from .presets import questions
 from .router import Router, detect
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Judith", "JudithOnnx", "Listener", "Router", "detect", "load", "load_cutoffs", "load_heads", "questions",
            "Viewer", "__version__"]
 

@@ -10,7 +10,7 @@ WORKDIR /app
 COPY pyproject.toml LICENSE NOTICE ./
 COPY docs/pypi.md ./docs/
 COPY judith ./judith
-RUN pip install . && useradd --create-home judith
+RUN pip install ".[serve]" && useradd --create-home judith
 USER judith
 
 EXPOSE 8000

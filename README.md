@@ -71,6 +71,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `fit_thresholds`, `escalate=` | accept, check or hand over an answer, depending on how sure it is |
 | `Router` | sends each text to the English or the multilingual model |
 | `judith-serve` | HTTP server with optional API key, Docker images [for all models](Dockerfile) and, much smaller, [for the lite ones](Dockerfile.lite) |
+| `POST /v1/systemone` | programs written for TypeSafe's API [can ask Judith](docs/questions.md#programs-written-for-typesafes-api) by changing the address |
 | `judith-mcp`, `npx -y judith mcp` | let AI assistants such as Claude [ask Judith](docs/questions.md#ai-assistants-mcp) |
 | `npm install judith` | the lite models [in Node.js](js/README.md), without Python |
 | `judith.langchain` | Judith as a [LangChain](docs/langchain.md) decision model: picks a language model for each task, checks tool calls |

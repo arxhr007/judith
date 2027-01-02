@@ -428,7 +428,33 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **Cutoffs:** `--cutoffs FILE` from `judith check` marks the answers of every request that brings no `"thresholds"` of its own (one model only).
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
-Docker (CPU; the model folder is mounted, not built in), from a copy of this repository:
+### Programs written for TypeSafe's API
+
+`POST /v1/systemone` and `GET /v1/models` speak the System One format of [TypeSafe's public API](https://docs.typesafe.ai/api/system-one), so a
+program that uses their SDK can ask Judith instead. Only the address and the key change, for example in the environment:
+
+```
+pip install "judith[serve]"
+JUDITH_API_KEY=my-key judith-serve arxhr007/judith-v2
+
+TYPESAFE_BASE_URL=http://127.0.0.1:8000 TYPESAFE_API_KEY=my-key python your_program.py
+```
+
+Checked with the official SDKs, `typesafe-sdk` 0.7.6 and `@typesafe-ai/sdk`. The extra `serve` reads the compressed requests they send.
+Judith is a different model, so some things differ:
+
+- **Answers:** not those of Jev. Test your questions again, and choose your limits again: here `confidence` is the probability of the answer given.
+- **Questions:** each needs `instructions`. Box questions and pictures (`assets`) are refused with an error, never ignored.
+- **Model:** any `model` name is accepted, and the response names the Judith model that answered. With `--multilingual` the server picks between
+  its two by language.
+- **Time:** the SDKs give up after 10 seconds. Long texts on a processor can take longer: raise `timeout`.
+- `--heads` applies, `--cutoffs` does not: the format has no place for decisions.
+
+Judith is not affiliated with TypeSafe.
+
+### Docker
+
+On the CPU, from a copy of this repository. The model folder is mounted, not built in:
 
 ```
 docker build -t judith .

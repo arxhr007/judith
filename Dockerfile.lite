@@ -4,7 +4,7 @@
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
-RUN pip install "onnxruntime>=1.22" "tokenizers>=0.20" "numpy>=1.24" "huggingface_hub>=0.24"
+RUN pip install "onnxruntime>=1.22" "tokenizers>=0.20" "numpy>=1.24" "huggingface_hub>=0.24" "backports-zstd>=1.0"
 
 WORKDIR /app
 COPY pyproject.toml LICENSE NOTICE ./
