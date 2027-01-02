@@ -5,6 +5,15 @@
   </picture>
 </h1>
 
+<p align="center">
+  <a href="https://pypi.org/project/judith/"><img alt="pip install judith" src="https://img.shields.io/pypi/v/judith?label=pip&color=5145CD"></a>
+  <a href="https://www.npmjs.com/package/judith"><img alt="npm install judith" src="https://img.shields.io/npm/v/judith?label=npm&color=5145CD"></a>
+  <a href="https://huggingface.co/collections/arxhr007/judith-6b3954432ccaf6bcc342fa79"><img alt="Models on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-4%20models-5145CD"></a>
+  <a href="https://arxhr007.github.io/judith/"><img alt="Website and docs" src="https://img.shields.io/badge/docs-website-5145CD"></a>
+  <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-5145CD"></a>
+  <a href="https://github.com/arxhr007/judith/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/arxhr007/judith/ci.yml?branch=main&label=tests"></a>
+</p>
+
 **A small, fast decision model.** Give it a text (or JSON) and typed questions: pick one option, yes or no, or a score. It
 answers all of them in one call, with a probability for every answer. No LLM call needed.
 
@@ -21,6 +30,8 @@ Made for the small decisions inside apps and agents: routing messages, filtering
 - **Order does not matter:** shuffling the options never changed an answer in our tests.
 
 ## Quick start
+
+In Python, or [in Node.js](#in-nodejs).
 
 ```
 pip install judith        # Python 3.10+, PyTorch 2.4+
@@ -49,6 +60,26 @@ out["answers"]["team"]["choice"]       # "billing"
 out["answers"]["spam"]["noul"]         # 0.04, the probability of yes
 out["answers"]["urgency"]["level"]     # 0, the most likely level
 ```
+
+### In Node.js
+
+```
+npm install judith        # Node.js 20+, no Python needed
+```
+
+```js
+import { load } from "judith";
+
+const model = await load();        // downloads judith-v2-lite once (454 MB), then works offline
+const { answers } = await model.predict("My card was charged twice, please refund one.", {
+  team: { type: "choice", instructions: "Which team should read it?",
+          criteria: { billing: "invoices and payments", "tech support": "bugs and outages", sales: "pricing and buying" } },
+});
+
+answers.team.choice;               // "billing"
+```
+
+It runs the lite models on the processor. For AI assistants such as Claude there is `npx -y judith mcp`. More: [js/README.md](js/README.md).
 
 ### Which model do I get?
 
