@@ -4,7 +4,8 @@
 
 - `judith.langchain.JudithClassifier`: Judith as a LangChain decision model, with tested wordings for LangChain's model router and its check of
   tool calls. Extra `judith[langchain]`, Python 3.11 or newer. See [docs/langchain.md](docs/langchain.md).
-- npm package: `npx -y judith mcp` starts a server for AI assistants, without Python.
+- npm package: `npx -y judith mcp` starts a server for AI assistants, without Python. `judith/langchain` is the same decision model for
+  LangChain.js.
 - `judith-mcp` needs no model name (`judith-v2` is the default) and answers while the model is still loading, instead of staying silent.
 
 ## 0.3.0 (2027-01-02)

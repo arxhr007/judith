@@ -52,6 +52,11 @@ Assistants such as Claude can ask Judith themselves, for example to sort fifty m
 In Claude Code: `claude mcp add judith -- npx -y judith mcp`. Another model goes at the end, such as `arxhr007/judith-ml-v2-lite`. The tools are `decide`
 (one text) and `decide_many` (up to 50). They open no files; the model runs on your computer.
 
+## In LangChain.js
+
+`JudithClassifier` from `judith/langchain` is Judith as a LangChain decision model (also install `@langchain/core`). It can pick a language model for
+each task of an agent and check its tool calls: [guide and measurements](https://github.com/arxhr007/judith/blob/main/docs/langchain.md).
+
 ## Good to know
 
 - Give a probability a limit: `model.predict(text, questions, { minConfidence: 0.8 })` marks answers below it with `abstain: true`, for a person to check.

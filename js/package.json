@@ -2,22 +2,69 @@
   "name": "judith",
   "version": "0.4.0",
   "description": "A small, fast decision model for Node.js: typed questions (choice, yes/no, score) over text, on your own computer",
-  "keywords": ["classification", "decision", "routing", "triage", "moderation", "spam", "zero-shot", "onnx", "local", "mcp"],
+  "keywords": [
+    "classification",
+    "decision",
+    "routing",
+    "triage",
+    "moderation",
+    "spam",
+    "zero-shot",
+    "onnx",
+    "local",
+    "mcp",
+    "langchain"
+  ],
   "homepage": "https://arxhr007.github.io/judith/",
-  "repository": { "type": "git", "url": "git+https://github.com/arxhr007/judith.git", "directory": "js" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arxhr007/judith.git",
+    "directory": "js"
+  },
   "bugs": "https://github.com/arxhr007/judith/issues",
   "license": "Apache-2.0",
   "author": "Aaron Thomas (arxhr007)",
   "type": "module",
-  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" } },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./langchain": {
+      "types": "./src/langchain.d.ts",
+      "default": "./src/langchain.mjs"
+    }
+  },
   "types": "./src/index.d.ts",
-  "bin": { "judith": "src/cli.mjs" },
+  "bin": {
+    "judith": "src/cli.mjs"
+  },
   "mcpName": "io.github.arxhr007/judith",
-  "files": ["src", "LICENSE", "NOTICE"],
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test test/*.test.mjs" },
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "dependencies": {
     "@huggingface/tokenizers": "^0.3.0",
     "onnxruntime-node": "^1.31.1"
+  },
+  "peerDependencies": {
+    "@langchain/core": "^1.5.7"
+  },
+  "peerDependenciesMeta": {
+    "@langchain/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@langchain/core": "^1.5.7",
+    "langchain": "^1.6.16"
   }
 }

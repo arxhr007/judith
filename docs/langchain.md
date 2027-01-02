@@ -38,6 +38,18 @@ response.nouls["urgent"].noul          # the probability of yes
 - The confidence is the probability of the answer given. Other providers define it differently, so a limit chosen for one of them does not carry over.
 - `batch` and `ainvoke` work, one text at a time. For thousands of texts, [`predict_batch`](questions.md) is faster.
 
+**In JavaScript**, the npm package has the same class for LangChain.js, with the lite models: `npm install judith @langchain/core`, then
+
+```js
+import { EASY, HARD, JudithClassifier, ROUTE, TOOL_RISK } from "judith/langchain";
+
+const classifier = new JudithClassifier();        // or { model: "arxhr007/judith-ml-v2-lite" }
+const response = await classifier.invoke({ state, questions });
+```
+
+It works with `modelRouterMiddleware` and `autoModeMiddleware` as shown below for Python, and routed the 30 tasks below exactly as often to the
+right model.
+
 ## Pick a model for each task
 
 `ModelRouterMiddleware` (LangChain 1.5 or newer, in beta) asks a decision model which language model should do a task:
