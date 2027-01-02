@@ -72,6 +72,7 @@ out["answers"]["urgency"]["level"]     # 0, the most likely level
 | `Router` | sends each text to the English or the multilingual model |
 | `judith-serve` | HTTP server with optional API key, [Dockerfile](Dockerfile) included (not tested yet) |
 | `judith-mcp` | lets AI assistants such as Claude [ask Judith](docs/questions.md#ai-assistants-mcp) |
+| `judith.langchain` | Judith as a [LangChain](docs/langchain.md) decision model: picks a language model for each task, checks tool calls |
 | `judith-v2-lite` | [runs in about 0.6 GB of memory](docs/questions.md#lite-models-little-memory-no-graphics-card) without a graphics card or PyTorch; also `judith-ml-v2-lite` |
 | `judith export-onnx` | makes such versions of your own models |
 | `judith` | command line, for example `judith arxhr007/judith-v2 --questions examples/questions.json --states examples/states.jsonl` |

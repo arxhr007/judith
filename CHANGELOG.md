@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `judith.langchain.JudithClassifier`: Judith as a LangChain decision model, with tested wordings for LangChain's model router and its check of
+  tool calls. Extra `judith[langchain]`, Python 3.11 or newer. See [docs/langchain.md](docs/langchain.md).
+
 ## 0.3.0 (2027-01-02)
 
 - Each question can read the text on its own: `separate=True` for the predict calls, `fit`, `check` and `fit_thresholds` (`--separate`,

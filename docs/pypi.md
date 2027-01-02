@@ -20,6 +20,7 @@ out["answers"]["team"]["choice"]              # "billing"
 - Lite versions (`judith-v2-lite`, `judith-ml-v2-lite`) that need under 1 GB of memory for short texts and no graphics card
 - English (`judith-v2`) and 22 other tested languages (`judith-ml-v2`)
 - Learns from your examples in seconds, without training, and tells you how much you can automate
+- A [LangChain](https://github.com/arxhr007/judith/blob/main/docs/langchain.md) decision model (`judith[langchain]`)
 - Command line (`judith`), HTTP server (`judith-serve`) and a server for AI assistants (`judith-mcp`)
 
 It is too sure of itself on new kinds of text, and it is not a phishing filter on its own: read
