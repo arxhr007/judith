@@ -19,10 +19,15 @@ class Model:
     def __init__(self):
         self.calls, self.busy = [], False
 
-    def predict_long(self, text, questions, separate=None):
+    def fit(self, examples, separate):
+        self.calls.append((examples, separate))
+        return ["learned"]
+
+    def predict_long(self, text, questions, separate=None, heads=None):
         assert not self.busy, "asked by two threads at once"
         self.busy = True
         self.calls.append((text, questions, separate))
+        self.heads = heads
         p, out = 0.9 if "hard" in str(text) or "rm" in str(text) else 0.2, {}
         for name, q in questions.items():
             if q["type"] == "noul":
@@ -82,6 +87,15 @@ def test_messages(classifier, model):
             read(bad)
     with pytest.raises(ValueError, match="'where'"):
         classifier.invoke({"state": "x", "questions": {"where": Box(instructions="the cat")}})
+
+
+def test_learning(classifier, model):
+    q = {"q": Noul(instructions="?", criteria=NoulCriteria(true="yes"))}
+    classifier.heads = classifier.fit([({"state": HumanMessage("hi"), "questions": q}, {"q": True})])
+    asked = {"q": {"type": "noul", "instructions": "?", "criteria": {"false": "anything else", "true": "yes"}}}
+    assert model.calls == [([("hi", asked, {"q": True})], False)]
+    classifier.invoke({"state": "x", "questions": q})
+    assert model.heads == ["learned"] and model.calls[-1][1] == asked         # asked as it was learned
 
 
 def test_many_at_once(classifier, model):

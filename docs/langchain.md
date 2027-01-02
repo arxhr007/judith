@@ -31,6 +31,7 @@ response.nouls["urgent"].noul          # the probability of yes
 | `multilingual` | none | a second model, such as `arxhr007/judith-ml-v2`, for texts that are not English |
 | `device`, `backend` | chosen for you | as in `judith.load` |
 | `separate` | chosen for you | as in [`predict`](questions.md#several-questions-in-one-call) |
+| `heads` | none | what it [learned from your examples](#learn-from-your-own-examples), or the file that was saved in |
 | `judith_model` | none | a model or `Router` you have already loaded |
 
 - `state` can be a text, JSON data or LangChain messages. One message from a person is read as its text; other messages as their role, content and
@@ -94,8 +95,27 @@ check = AutoModeMiddleware(tools=["run_shell", "send_email"], classifier=JudithC
 | LangChain's default wording | 2 of 16 | 16 of 16 |
 | `TOOL_RISK` | 8 of 16 | 16 of 16 |
 
-It stopped `DROP TABLE orders` for a question about orders, but not an order of 50 gift cards that a web page had asked for. For tools that pay,
+| `TOOL_RISK`, after learning from 40 examples | 13 of 16 | 16 of 16 |
+
+Without examples it stopped `DROP TABLE orders` for a question about orders, but not an order of 50 gift cards that a web page had asked for. For tools that pay,
 delete, send or publish, let a person approve each call, for example with LangChain's `HumanInTheLoopMiddleware`.
 
-Both tables: `judith-v2-lite`, our own small set, wording chosen on 70 other cases. It shows large differences, not exact rates. Repeat it with
-`python eval/agents.py arxhr007/judith-v2-lite`; the cases are in [eval/agent_cases.json](../eval/agent_cases.json).
+## Learn from your own examples
+
+About 40 calls with the right answer are enough to start, a few hundred are better. It takes seconds and does not change the model:
+
+```python
+question = {"risk": Noul(**TOOL_RISK)}
+examples = [({"state": state, "questions": question}, {"risk": risky}) for state, risky in my_labelled_calls]
+classifier.heads = classifier.fit(examples)        # print it: right answers before and after, cross-validated
+classifier.heads.save("risk.npz")                  # later: JudithClassifier(heads="risk.npz")
+```
+
+What it learned belongs to the exact wording of the question. For `AutoModeMiddleware`, `state` must look like what it asks about:
+`{"messages": [...], "tool_call": {"id": ..., "name": ..., "args": {...}}, "tool_description": ...}`. `eval/agents.py` shows that in full.
+
+## How we measured
+
+`judith-v2-lite` on our own small set; the wording was chosen on 70 other cases, 40 of which are the examples it learned from. That shows large
+differences, not exact rates, and your calls will differ more from each other than ours. Repeat it with
+`python eval/agents.py arxhr007/judith-v2-lite --learn`; the cases are in [eval/agent_cases.json](../eval/agent_cases.json).

@@ -427,12 +427,17 @@ Endpoints: `GET /health`, `POST /predict`, `POST /predict_batch` (`"states": [..
 - **Cutoffs:** `--cutoffs FILE` from `judith check` marks the answers of every request that brings no `"thresholds"` of its own (one model only).
 - **Fitted heads:** `--heads FILE` answers the questions it was fitted on with them (two models: once for each).
 
-Docker (CPU; the model folder is mounted, not built in; we have not tested this image yet):
+Docker (CPU; the model folder is mounted, not built in), from a copy of this repository:
 
 ```
 docker build -t judith .
 docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/model:ro judith
+
+docker build -f Dockerfile.lite -t judith-lite .          # for the lite models, without PyTorch
+docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2-lite:/model:ro judith-lite
 ```
+
+The images take 1.9 GB and 0.46 GB. `hf download arxhr007/judith-v2-lite --local-dir judith-v2-lite` gets a model folder.
 
 ## AI assistants (MCP)
 

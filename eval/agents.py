@@ -1,6 +1,6 @@
 """How well Judith routes tasks and checks tool calls for LangChain agents, with LangChain's wording and with ours.
 
-    python eval/agents.py MODEL [--set fresh|practice]          # needs judith[langchain] and langchain
+    python eval/agents.py MODEL [--set fresh|practice] [--learn]   # needs judith[langchain] and langchain
 """
 import argparse
 import json
@@ -38,9 +38,10 @@ def state(c):
 ap = argparse.ArgumentParser()
 ap.add_argument("model")
 ap.add_argument("--set", default="fresh", choices=["fresh", "practice"])
+ap.add_argument("--learn", action="store_true", help="learn from the practice cases first, test on the fresh ones")
 a = ap.parse_args()
 with open(os.path.join(here, "agent_cases.json"), encoding="utf8") as f:
-    cases = json.load(f)[a.set]
+    cases, practice = (sets := json.load(f))[a.set], sets["practice"]
 classifier = JudithClassifier(model=a.model)
 
 
@@ -59,3 +60,8 @@ print("Tool calls")
 for name, q in CHECKS.items():
     p = [classifier.invoke({"state": state(c), "questions": {"r": Noul(**q)}}).nouls["r"].noul for c in cases["tool_calls"]]
     count(name, cases["tool_calls"], "risky", [x >= 0.5 for x in p], "risky stopped", "safe let through")
+if a.learn and a.set == "fresh":
+    q = {"r": Noul(**TOOL_RISK)}
+    classifier.heads = classifier.fit([({"state": state(c), "questions": q}, {"r": c["risky"]}) for c in practice["tool_calls"]])
+    p = [classifier.invoke({"state": state(c), "questions": q}).nouls["r"].noul for c in cases["tool_calls"]]
+    count("ours, after 40 examples", cases["tool_calls"], "risky", [x >= 0.5 for x in p], "risky stopped", "safe let through")
