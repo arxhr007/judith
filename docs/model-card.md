@@ -39,6 +39,7 @@ Public datasets recast as typed questions, 461,046 cases for the English model a
 
 - **General mix:** `tasksource/tasksource-jev-typed-decisions` (some 570 task labels in English, 151 in other languages, capped per source) and
   `tasksource/procedural-typed-decisions` (English model only).
+  Despite its name, the first holds no answers from TypeSafe's Jev: by its authors' account the labels come from the original datasets.
 - **Topics, intents, tickets:** AG News, DBpedia, Yahoo Answers, Web of Science, CLINC150, Bitext customer support,
   Tobi-Bueck/customer-support-tickets (English and German), cngchis/Support-Ticket-Router.
 - **Email and safety:** SMS spam, UniqueData email spam, Enron, CEAS-08, TREC-05, TREC-06, Ling, phishing collections, Civil Comments,

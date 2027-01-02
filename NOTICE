@@ -12,7 +12,17 @@ The models are built on work by others:
 - judith-ml-v2 is a modified version (trained further) of mmBERT-base by the Center for Language and Speech Processing at Johns Hopkins
   University, MIT: https://huggingface.co/jhu-clsp/mmBERT-base
 
-These parts keep their original licences. The question format follows Laya: https://github.com/NandhaKishorM/laya
+These parts keep their original licences.
+
+The package takes ideas and a few small pieces, in changed form, from Laya by Convai Innovations, Apache-2.0:
+https://github.com/NandhaKishorM/laya
+The question format and the names and arguments of the predict calls, routing between an English and a multilingual model, the rule that
+turns confidence into accept, verify or escalate (judith/decide.py), the small scoring head of format 1 models (judith/core.py) and the wording
+of a few ready-made questions (judith/presets.py). Judith's models were not trained on Laya's answers and hold none of its weights.
+
+judith/systemone.py is our own implementation of the request format that TypeSafe publishes for its API. Judith is an independent project,
+not affiliated with or endorsed by TypeSafe or Convai Innovations. TypeSafe, Jev and Laya are names of their owners and are used here only to
+say what Judith works with or was compared with. We used no answers from Jev to train Judith.
 
 `predict_audio` downloads whisper-large-v3-turbo by OpenAI, MIT, on first use; it is not part of this repository:
 https://huggingface.co/openai/whisper-large-v3-turbo

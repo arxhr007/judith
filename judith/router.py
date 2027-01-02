@@ -2,8 +2,8 @@
 
     from judith import Router
     r = Router("models/judith-v2", "models/judith-ml-v2")
-    r.predict({"message": "Mein Konto wurde zweimal belastet"}, questions)   # -> multilingual
-    r.predict({"message": "I was charged twice"}, questions)                 # -> english
+    r.predict({"message": "Wo bleibt mein Paket? Es sollte gestern kommen."}, questions)     # -> multilingual
+    r.predict({"message": "Where is my parcel? It was due yesterday."}, questions)           # -> english
 
 Detection reads only the state's text values (JSON keys such as "email" are usually English whatever the
 language of the content). Text mostly in a non-Latin script goes to the multilingual model. For Latin script a small

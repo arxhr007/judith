@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- NOTICE says which small pieces follow Laya, and that Judith is independent of TypeSafe and Convai Innovations. The docs warn against teaching
+  Judith with Jev's answers, which TypeSafe's customer agreement forbids.
+
 ## 0.4.0 (2027-01-02)
 
 - `judith-serve` answers `POST /v1/systemone` and `GET /v1/models` in the format of TypeSafe's public API: programs that use its SDKs can ask

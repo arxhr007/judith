@@ -450,6 +450,9 @@ Judith is a different model, so some things differ:
 - **Time:** the SDKs give up after 10 seconds. Long texts on a processor can take longer: raise `timeout`.
 - `--heads` applies, `--cutoffs` does not: the format has no place for decisions.
 
+Do not teach Judith (`fit`) with answers you got from Jev: [TypeSafe's customer agreement](https://typesafe.ai/legal/mca) forbids using them to train
+a model that imitates it or to build a competing one. Use labels from people or from your own records.
+
 Judith is not affiliated with TypeSafe.
 
 ### Docker
