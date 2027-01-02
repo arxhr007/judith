@@ -10,6 +10,8 @@ answers all of them in one pass, with a probability for every answer. No LLM cal
 
 Made for the small decisions inside apps and agents: routing messages, filtering spam, guardrails, intent, moderation, triage.
 
+**[Try it in your browser](https://arxhr007.github.io/judith/try).** It runs inside the page, so your text stays on your computer.
+
 - **Fast:** about 40 ms per text on a laptop GPU, half a second or less on its CPU.
 - **Long texts:** up to 16,384 tokens in one piece.
 - **Two models:** [judith-v2](https://huggingface.co/arxhr007/judith-v2) for English (767 MB),
