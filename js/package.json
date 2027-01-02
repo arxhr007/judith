@@ -1,0 +1,21 @@
+{
+  "name": "judith",
+  "version": "0.3.0",
+  "description": "A small, fast decision model for Node.js: typed questions (choice, yes/no, score) over text, on your own computer",
+  "keywords": ["classification", "decision", "routing", "triage", "moderation", "spam", "zero-shot", "onnx", "local"],
+  "homepage": "https://arxhr007.github.io/judith/",
+  "repository": { "type": "git", "url": "git+https://github.com/arxhr007/judith.git", "directory": "js" },
+  "bugs": "https://github.com/arxhr007/judith/issues",
+  "license": "Apache-2.0",
+  "author": "Aaron Thomas (arxhr007)",
+  "type": "module",
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" } },
+  "types": "./src/index.d.ts",
+  "files": ["src", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.3.0",
+    "onnxruntime-node": "^1.31.1"
+  }
+}

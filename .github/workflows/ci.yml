@@ -18,3 +18,15 @@ jobs:
         run: ruff check judith eval tests examples
       - name: Unit tests (no model weights; tests/test_api.py skips without a model folder)
         run: pytest -q tests
+  node:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
