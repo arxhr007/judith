@@ -49,7 +49,9 @@ PRESETS = {
                               "writing": "write, rewrite, summarise or translate a text", "code": "write, explain or fix code",
                               "reasoning": "maths, planning or analysis in several steps"}},
         "difficulty": {"type": "score", "instructions": "How hard is this task for an AI assistant?",
-                       "criteria": ["easy", "medium", "hard"]},
+                       "criteria": ["easy: a greeting, a fact or a small text job",
+                                    "medium: a longer text, or a question that needs some explanation",
+                                    "hard: several steps of reasoning, code or analysis"]},
     },
 }
 

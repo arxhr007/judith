@@ -110,9 +110,9 @@ export default {
       "type": "score",
       "instructions": "How hard is this task for an AI assistant?",
       "criteria": [
-        "easy",
-        "medium",
-        "hard"
+        "easy: a greeting, a fact or a small text job",
+        "medium: a longer text, or a question that needs some explanation",
+        "hard: several steps of reasoning, code or analysis"
       ]
     }
   }

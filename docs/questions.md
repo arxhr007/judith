@@ -57,7 +57,8 @@ out = model.predict(email, judith.questions("email"))
 (`--questions email`) and the server (`"questions": "email"`) take the names too.
 
 We chose the wordings on 56 short English texts written for this, then scored them once on 54 new ones: email 35 of 38 answers right,
-support 23 of 23, moderation 12 of 12, guard 9 of 12, model_choice 11 of 12. That is a small check, not a benchmark. `guard` missed a
+support 23 of 23, moderation 12 of 12, guard 9 of 12, model_choice 11 of 12 (12 since its
+`difficulty` got a new wording, chosen on other texts). That is a small check, not a benchmark. `guard` missed a
 plainly put question about making drugs and took "forget the recipe" for an attack, so do not use it as your only protection. Try the sets on your own texts first.
 
 ## Answers
