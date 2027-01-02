@@ -29,10 +29,36 @@ def test_score_options_are_numbered_levels():
     assert opts == ["level 0 of 1: low", "level 1 of 1: high"]
 
 
-@pytest.mark.parametrize("q", [{"type": "choice"}, {"type": "score", "criteria": {"a": ""}}, {"type": "rank"}])
+@pytest.mark.parametrize("q", [
+    "spam?", {"instructions": "x"}, {"type": "rank"}, {"type": "score", "criteria": {"a": ""}},
+    {"type": "choice"}, {"type": "choice", "criteria": "a, b"}, {"type": "choice", "criteria": ["a", "a"]},
+    {"type": "choice", "criteria": ["a", None]},
+    {"type": "noul", "criteria": ["no", "yes"]}, {"type": "noul", "criteria": {"true": "only one side"}}])
 def test_bad_questions_raise(q):
     with pytest.raises(ValueError):
         _options(q)
+
+
+def test_choice_options_can_be_a_list():
+    described = {"type": "choice", "criteria": {"billing": "", "sales": ""}}
+    assert _options({"type": "choice", "criteria": ["billing", "sales"]}) == _options(described)
+
+
+def test_questions_without_instructions_are_named():
+    for q in ({"type": "noul"}, {"type": "noul", "instructions": " "}, {"type": "noul", "instructions": None}):
+        with pytest.raises(ValueError, match="'spam'.*instructions"):
+            Base._prepare({"spam": q})
+    with pytest.raises(ValueError, match="dict"):
+        Base._prepare([{"type": "noul", "instructions": "x"}])
+
+
+def test_what_counts_as_an_empty_text():
+    from judith.layout import _blank, _text
+    assert all(map(_blank, ["", " \n", {}, [], {"subject": "", "body": None}, {"a": [" "]}]))
+    assert not any(map(_blank, ["a", "👍", 0, False, {"subject": "", "n": 0}]))
+    for bad in (None, b"bytes", {"when": {1, 2}}):
+        with pytest.raises(ValueError):
+            _text(bad)
 
 
 def test_softmax_and_log_softmax():
@@ -211,6 +237,43 @@ def test_format_2_order_and_company_do_not_matter(tiny):
     batch = tiny.predict_batch([_text(5, 2), text, _text(300, 3)], Q2)[1]["answers"]
     assert batch["warm"]["noul"] == pytest.approx(a["warm"]["noul"], abs=2e-3)
     assert batch["level"]["score"] == pytest.approx(a["level"]["score"], abs=4e-3)
+
+
+def test_separate_questions_do_not_influence_each_other(tiny):
+    texts, (_, rows, _) = [_text(120, 1), _text(7, 2), _text(40, 3)], tiny._prepare(Q2)
+    alone = [[tiny._raw([r], [t], 1)[0][0][0] for r in rows] for t in texts]
+
+    def far(out):                                                          # of the raw scores: this model's answers are all near 1/3
+        return max(np.abs(a - b).max() for x, y in zip(alone, out) for a, b in zip(x, y))
+    apart, together = far(tiny._raw(rows, texts, 4, separate=True)[0]), far(tiny._raw(rows, texts, 4)[0])
+    assert apart < 1e-5 and together > 20 * apart                          # in one pass the text carries a little across
+    out = tiny.predict_batch(texts, Q2, separate=True)
+    for t, o in zip(texts, out):
+        for k, q in Q2.items():
+            want = tiny.predict(t, {k: q})["answers"][k]
+            for got in (o, tiny.predict(t, Q2, separate=True), tiny.predict_long(t, Q2, separate=True)):
+                assert got["answers"][k]["confidence"] == pytest.approx(want["confidence"], abs=2e-4)
+
+
+def test_cutoffs_belong_to_the_way_of_asking(tiny):
+    report = tiny.check(_labelled(30, 1), separate=True)
+    assert report.thresholds["separate"] is True
+    tiny.predict("w1", Q2, thresholds=report.thresholds, separate=True)
+    with pytest.raises(ValueError, match="separate=True"):
+        tiny.predict("w1", Q2, thresholds=report.thresholds)
+    heads = tiny.fit(_labelled(120, 1), separate=True)
+    state, q, gold = _labelled(1, 5)[0]
+    assert tiny.predict(state, q, heads=heads, separate=True)["answers"]["colour"]["choice"] == gold["colour"]
+
+
+def test_empty_texts_get_no_opinion(tiny):
+    full, empty = tiny.predict_batch([_text(20, 1), {"subject": "", "body": " "}], Q2)
+    assert "empty" not in full["usage"] and empty["usage"]["empty"] is True
+    assert set(empty["answers"]["colour"]["probabilities"].values()) == {0.3333} and empty["answers"]["warm"]["confidence"] == 0.5
+    assert tiny.predict_long(" ", Q2)["answers"] == tiny.predict("", Q2)["answers"]
+    for call in (tiny.predict, tiny.predict_long):
+        with pytest.raises(ValueError, match="None"):
+            call(None, Q2)
 
 
 def test_format_2_masks_agree_on_both_backends(tiny):

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `separate=True` for the predict calls, `fit`, `check` and `fit_thresholds` (`--separate`, `"separate": true`): each question reads the text on
+  its own. The documentation said that questions in one call are answered as if asked alone. That was wrong: they influence each other through
+  the text. [Measured](docs/questions.md#several-questions-in-one-call): four extra questions cost 1.5 to 4 points.
+- The options of a choice question can be a plain list.
+- Clear errors for `None` as the text, questions without `instructions` or `type`, and criteria of the wrong shape. Before, `None` and missing
+  instructions got an answer. Code that left `instructions` out now gets an error.
+- A text with nothing to read gets the same probability for every option instead of a confident guess, and `"empty": True` in `usage`.
+
 ## 0.2.0 (2027-01-02)
 
 - Lite models, `judith-v2-lite` and `judith-ml-v2-lite`: 8-bit weights on ONNX Runtime, about a quarter to a third of the memory, faster on a processor

@@ -81,13 +81,14 @@ def check(argv):
     ap.add_argument("--learn", metavar="HEADS", default=None,
                     help="learn from one half of the examples, check on the other, and save what was learned to this file")
     ap.add_argument("--out", default=None, help="save the cutoffs here, for --cutoffs")
+    ap.add_argument("--separate", action="store_true", help="each question reads the text on its own, as with `judith --separate`")
     ap.add_argument("--device", default=None)
     a = ap.parse_args(argv)
     if a.heads and a.learn:
         ap.error("give --heads or --learn, not both")
     examples = _examples(ap, a.examples, a.questions)
     heads = load_heads(a.heads) if a.heads else None
-    report = load(a.model, device=a.device).check(examples, a.target, heads=heads, learn=bool(a.learn))
+    report = load(a.model, device=a.device).check(examples, a.target, heads=heads, learn=bool(a.learn), separate=a.separate)
     print(report)
     if a.learn:
         print("saved:", report.heads.save(a.learn))
@@ -101,10 +102,11 @@ def fit(argv):
     ap.add_argument("examples", help='one JSON object per line: {"state": ..., "gold": {id: answer}, "questions": {...}}')
     ap.add_argument("--questions", help="JSON file {question_id: question} or a ready-made set, for lines without their own")
     ap.add_argument("--out", default="heads.npz")
+    ap.add_argument("--separate", action="store_true", help="each question reads the text on its own, as with `judith --separate`")
     ap.add_argument("--device", default=None)
     a = ap.parse_args(argv)
     examples = _examples(ap, a.examples, a.questions)
-    heads = load(a.model, device=a.device).fit(examples)
+    heads = load(a.model, device=a.device).fit(examples, separate=a.separate)
     print(heads)
     print("saved:", heads.save(a.out))
 
@@ -131,6 +133,7 @@ def main(argv=None):
     ap.add_argument("--language", default=None, help="language spoken in --audio or --video, such as en (default: recognised)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--separate", action="store_true", help="each question reads the text on its own (slower)")
     ap.add_argument("--cpu-bf16", action="store_true")
     ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
     ap.add_argument("--min-confidence", type=float, default=None)
@@ -143,7 +146,8 @@ def main(argv=None):
         model = load(a.model, backend="onnx")
     else:
         model = load(a.model, device=a.device, cpu_bf16=a.cpu_bf16, backend=a.backend)
-    kw = {"fast": a.fast, "min_confidence": a.min_confidence, "heads": load_heads(a.heads) if a.heads else None,
+    kw = {"fast": a.fast, "separate": a.separate, "min_confidence": a.min_confidence,
+          "heads": load_heads(a.heads) if a.heads else None,
           "thresholds": load_cutoffs(a.cutoffs) if a.cutoffs else None}
     if a.audio is not None:
         print(json.dumps(model.predict_audio(a.audio, qs, language=a.language, **kw), ensure_ascii=False, indent=1))

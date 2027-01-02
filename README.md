@@ -118,6 +118,8 @@ Milliseconds per text (median), on a laptop with an RTX 5060 and a 16-thread CPU
 - **"Is there an X somewhere in this long document?"** is right only 60% to 65% of the time.
 - **The multilingual model can overlook one bad sentence among many harmless ones.** Ask about each message separately.
 - **Star ratings and other levels** are its weakest question type (45% exactly right on 1 to 5 stars).
+- **Questions in one call influence each other.** On unfamiliar tasks, four extra questions took it from 74% right to 70%. `separate=True`
+  avoids that; [what it costs](docs/questions.md#several-questions-in-one-call).
 - It does not reason over many steps and knows only what is in the text.
 
 More in the [model card](docs/model-card.md).
@@ -125,8 +127,9 @@ More in the [model card](docs/model-card.md).
 ## How it works
 
 All questions and options go in front of the text, in a single pass through an encoder. Every option has its own marker, and its score is read
-from there. Options cannot see each other and share their positions, so their order carries no signal; questions cannot see each
-other either, so each is answered as if asked alone. Probabilities are calibrated on separate validation data.
+from there. Options cannot see each other and share their positions, so their order carries no signal. Questions cannot see each
+other either, but the text sees all of them, so they still [influence each other a little](docs/questions.md#several-questions-in-one-call).
+Probabilities are calibrated on separate validation data.
 
 - **judith-v2** continues the training of [vela3.1-fast](https://huggingface.co/vllm-sr/vela3.1-fast), which is built on
   [UltraBERT-380M](https://huggingface.co/dmis-lab/UltraBERT-380M), with 461,046 more cases. Its layout and scoring head come from vela,

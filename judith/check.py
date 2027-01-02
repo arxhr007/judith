@@ -95,14 +95,15 @@ def answer_of(a):
 class Report:
     """What a check found. `questions`: {question id: numbers}; `thresholds`: for predict; `heads`: what was learned, if asked."""
 
-    def __init__(self, model, target, questions, repeated=0, cut=0, heads=None, learned_from=0):
+    def __init__(self, model, target, questions, repeated=0, cut=0, heads=None, learned_from=0, separate=False):
         self.model, self.target, self.questions = model, target, questions
         self.repeated, self.cut, self.heads, self.learned_from = repeated, cut, heads, learned_from
+        self.separate = separate
 
     @property
     def thresholds(self):
         keep = ("question", "accept", "escalate", "set", "learned", "n")
-        return {"format": FORMAT, "model": self.model, "target_accuracy": self.target,
+        return {"format": FORMAT, "model": self.model, "target_accuracy": self.target, "separate": self.separate,
                 "questions": {q: {k: r[k] for k in keep if k in r} for q, r in self.questions.items()}}
 
     def save(self, path):
@@ -160,7 +161,7 @@ def load_cutoffs(path):
     return out
 
 
-def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_size=4):
+def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_size=4, separate=False):
     """See Judith.check."""
     from .decide import fit_set
     if not 0.5 <= target_accuracy <= 0.999:
@@ -185,7 +186,7 @@ def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_s
         import numpy as np
         order = np.random.default_rng(0).permutation(len(unique))
         half = len(unique) // 2
-        heads = model.fit([unique[i][:3] for i in order[:half]])
+        heads = model.fit([unique[i][:3] for i in order[:half]], separate=separate)
         unique, learned_from = [unique[i] for i in order[half:]], half
     groups, found, cut = {}, {}, 0
     for state, questions, gold, number in unique:
@@ -197,7 +198,7 @@ def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_s
         items.sort(key=lambda x: x[0])                          # texts of similar length share a batch
         for a in range(0, len(items), 256):
             part = items[a:a + 256]
-            answers = model.predict_batch([x[1] for x in part], questions, batch_size=batch_size, heads=heads)
+            answers = model.predict_batch([x[1] for x in part], questions, batch_size=batch_size, heads=heads, separate=separate)
             for (_, _, text, gold, number), out in zip(part, answers):
                 cut += out["usage"]["truncated"]
                 for qid, g in gold.items():
@@ -222,7 +223,7 @@ def check(model, examples, target_accuracy=0.9, heads=None, learn=False, batch_s
         if n >= FEWEST:
             r["set"] = fit_set([_p(row[0], row[1]) for row in rows], 0.9)
         result[qid] = r
-    return Report(model._name(), target_accuracy, result, repeated, cut, heads if learn else None, learned_from)
+    return Report(model._name(), target_accuracy, result, repeated, cut, heads if learn else None, learned_from, separate)
 
 
 def _gold(qid, q, g):

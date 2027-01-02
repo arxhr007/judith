@@ -15,6 +15,9 @@ model = judith.load("models/judith-v2", device="cpu")  # force CPU; cpu_bf16=Tru
 A string, a JSON object or a list. Objects are serialised as JSON, so field names are visible to the model and can be
 referred to in instructions with backticks: ``"Is `body` a complaint?"``.
 
+`None` is an error. A state with nothing to read (empty, only spaces, or only empty fields) gets the same probability for every option and
+`"empty": True` in `usage`, so no answer looks sure. A lone number or emoji counts as text and can still get a confident answer.
+
 ## Question types
 
 ```python
@@ -29,12 +32,12 @@ questions = {
 }
 ```
 
-- **choice:** `criteria` maps each option to a short description (or `""`). Up to dozens of options work; all of them
-  share the window.
+- **choice:** `criteria` maps each option to a short description (or `""`); a plain list of options works too. Up to dozens of
+  options work; all of them share the window.
 - **noul (yes/no):** `criteria` is optional and describes what false and true mean.
 - **score:** `criteria` is a list of ordered levels, lowest first.
 
-Question ids are yours; answers come back under the same ids.
+Question ids are yours; answers come back under the same ids. Every question needs `instructions`.
 
 ### Ready-made questions
 
@@ -77,8 +80,38 @@ out["usage"]               # {"state_tokens": 35, "state_tokens_dropped": 0, "tr
 | Argument | Default | Effect |
 |---|---|---|
 | `fast` | `False` | No effect on judith-v2 and judith-ml-v2, which always read once. Format 1 models (judith-v1) read twice, with the options in the given and in reversed order; `True` reads once, about 2x faster. |
+| `separate` | `False` | `True`: each question reads the text on its own, see [below](#several-questions-in-one-call). |
 | `calibrate` | `True` | `False` returns the raw model softmax. |
 | `batch_size` (`predict_batch`) | 4 | States per forward pass. |
+
+## Several questions in one call
+
+All questions of a call are answered in one pass. They cannot see each other, but the text sees them all and every question reads the
+text, so what else you ask can change an answer. Measured on validation questions (bold: significant, p < 0.05):
+
+| One question | Right when asked alone | Right with others in the call |
+|---|---|---|
+| Familiar kinds of task, 1 unrelated question added (1,800) | 86.7% | 86.4% |
+| the same, 4 unrelated questions added | 86.7% | **85.2%** |
+| the same, 9 unrelated questions added | 86.7% | **83.9%** |
+| Kinds of task it was not trained on, 4 unrelated questions added (1,500) | 73.7% | **72.1%** |
+| the same, the four ready-made `email` questions added | 73.7% | **69.5%** |
+| judith-ml-v2, kinds of task it was not trained on, `email` questions added (580) | 52.8% | **50.0%** |
+
+`separate=True` reads the text once per question, so each answer is the one you get when you ask alone. Milliseconds for five questions:
+
+| | One pass | `separate=True` |
+|---|---|---|
+| GPU, short text | 32 | 33 |
+| GPU, 1,000 tokens | 60 | 271 |
+| GPU, 4,000 tokens | 342 | 1,836 |
+| judith-v2-lite on a CPU, short text | 638 | 1,227 |
+
+So use it for short texts on a GPU, and wherever an answer matters more than the time. Questions that belong together in the data lost less
+(86.8% to 86.2%, not significant). Hiding the questions from the text would cost nothing, but it lost 3 to 4 points.
+
+`fit`, `check` and `fit_thresholds` take `separate` too: use the same value there as when you predict. The command line has `--separate`, the
+server `"separate": true`.
 
 ## Many inputs
 
