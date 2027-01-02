@@ -437,22 +437,27 @@ docker run --rm -p 8000:8000 -e JUDITH_API_KEY=change-me -v /path/to/judith-v2:/
 ## AI assistants (MCP)
 
 `judith-mcp` lets an assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io) ask Judith, for example to sort a hundred
-messages without reading each one itself. The assistant's program starts it. In its settings:
+messages without reading each one itself. The assistant's program starts it. There are two ways:
 
-```json
-{"mcpServers": {"judith": {"command": "judith-mcp", "args": ["arxhr007/judith-v2"]}}}
-```
+| | With Node.js 20 or newer | With the Python package |
+|---|---|---|
+| Settings | `{"mcpServers": {"judith": {"command": "npx", "args": ["-y", "judith", "mcp"]}}}` | `{"mcpServers": {"judith": {"command": "judith-mcp"}}}` |
+| In Claude Code | `claude mcp add judith -- npx -y judith mcp` | `claude mcp add judith -- judith-mcp` |
+| Install first | nothing | `pip install judith` |
+| Models | lite, on the processor | all, on a graphics card if there is one |
+| Opens files | never | only with `--audio`, `--images` or `--video` |
 
-In Claude Code: `claude mcp add judith -- judith-mcp arxhr007/judith-v2`.
+A model can follow the command, such as `arxhr007/judith-ml-v2-lite` for texts that are not English. The first start downloads it (about 450 MB for
+the default lite model); until then, the assistant is told to ask again.
 
 | Tool | Takes |
 |---|---|
 | `decide` | `text`, and `questions`, `ready_made` (a set such as `"email"`) or both |
-| `decide_many` | `texts` (up to 200), and the same |
+| `decide_many` | `texts` (up to 200, with Node.js 50), and the same |
 | `decide_recording`, `decide_picture`, `decide_video` | `path` of a file, and the same; only with `--audio`, `--images`, `--video` |
 
-Answers are short: the answer, its confidence, and the other options with at least 10%. `--multilingual ML_MODEL`, `--device` and `--backend onnx`
-work as in `judith-serve`. With `--audio`, `--images` or `--video` the assistant can learn what any such file you can open holds; without them, it opens no files.
+Answers are short: the answer, its confidence, and the other options with at least 10%. In the Python package, `--multilingual ML_MODEL`, `--device` and
+`--backend onnx` work as in `judith-serve`. With `--audio`, `--images` or `--video` the assistant can learn what any such file you can open holds; without them, it opens no files.
 
 ## Command line
 

@@ -41,6 +41,17 @@ installs, takes about 300 MB.
 Models come from Hugging Face, are checked against their checksum and kept in `.cache/judith` in your home folder (`cacheDir` or the variable
 `JUDITH_CACHE` changes that). `revision` fixes a version, `onProgress` reports the download, `threads` limits the processor threads.
 
+## For AI assistants (MCP)
+
+Assistants such as Claude can ask Judith themselves, for example to sort fifty messages without reading each one. In the assistant's settings:
+
+```json
+{"mcpServers": {"judith": {"command": "npx", "args": ["-y", "judith", "mcp"]}}}
+```
+
+In Claude Code: `claude mcp add judith -- npx -y judith mcp`. Another model goes at the end, such as `arxhr007/judith-ml-v2-lite`. The tools are `decide`
+(one text) and `decide_many` (up to 50). They open no files; the model runs on your computer.
+
 ## Good to know
 
 - Give a probability a limit: `model.predict(text, questions, { minConfidence: 0.8 })` marks answers below it with `abstain: true`, for a person to check.

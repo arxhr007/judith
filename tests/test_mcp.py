@@ -92,3 +92,18 @@ def test_standard_output_holds_only_replies():
                          input="\n".join(lines).encode(), capture_output=True, env=dict(os.environ, HF_HUB_OFFLINE="1"))
     replies = [json.loads(x) for x in run.stdout.splitlines()]
     assert [r["id"] for r in replies] == [1, None, 2] and run.returncode == 0
+
+
+def test_a_slow_model_does_not_silence_the_server():
+    import threading
+    loaded = threading.Event()
+
+    def get_model():
+        loaded.wait(20)
+        return Model()
+    s = Server(get_model, patience=0.05)
+    bad, text, _ = call(s, "decide", text="hi", questions=Q)
+    assert bad and "ask again in a minute" in text
+    loaded.set()
+    s._thread.join(5)
+    assert not call(s, "decide", text="hi", questions=Q)[0]

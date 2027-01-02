@@ -1,11 +1,13 @@
 """MCP server (standard library only): lets AI assistants such as Claude ask Judith.
 
-    judith-mcp MODEL [--multilingual ML_MODEL] [--device cuda|cpu] [--backend torch|onnx]
+    judith-mcp [MODEL] [--multilingual ML_MODEL] [--device cuda|cpu] [--backend torch|onnx]
                [--audio] [--images] [--video]
 
 The assistant's program starts this command itself and talks to it over standard input and output. Its settings need, for example:
 
     {"mcpServers": {"judith": {"command": "judith-mcp", "args": ["arxhr007/judith-v2"]}}}
+
+Without Python, for lite models: npx -y judith mcp (js/src/mcp.mjs has the same two text tools).
 
 Tools: decide (one text) and decide_many (a list of texts). --audio, --images and --video add decide_recording, decide_picture
 and decide_video, which open files on this computer by their path: the assistant can then learn what any recording, picture or
@@ -22,6 +24,7 @@ from .presets import PRESETS, questions
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")       # of the protocol; the newest first
 MAX_TEXTS = 200
+PATIENCE = 40         # seconds to wait for the model before saying so: assistants give up after about a minute
 QUESTIONS = {
     "questions": {
         "type": "object",
@@ -84,7 +87,8 @@ def brief(answers):
 class Server:
     """get_model is called once, in the background: assistants give up on a server that is silent while a model loads."""
 
-    def __init__(self, get_model, files=()):
+    def __init__(self, get_model, files=(), patience=PATIENCE):
+        self.patience = patience
         self.tools = TOOLS + [FILES[f] for f in files]
         self._model, self._error = None, None
         self._thread = threading.Thread(target=self._load, args=(get_model,), daemon=True)
@@ -111,7 +115,9 @@ class Server:
             raise ValueError(f'"{field}" is missing or empty')
         if kind is list and (len(given) > MAX_TEXTS or not all(isinstance(t, str) for t in given)):
             raise ValueError(f'"texts" must be a list of at most {MAX_TEXTS} strings')
-        self._thread.join()
+        self._thread.join(self.patience)
+        if self._thread.is_alive():
+            raise RuntimeError("the model is still being loaded, and downloaded if this is the first time; ask again in a minute")
         if self._error:
             raise RuntimeError(self._error)
         if name == "decide_many":
@@ -171,7 +177,8 @@ class Server:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="judith-mcp",
                                  description="Let AI assistants ask a Judith model (MCP over standard input and output).")
-    ap.add_argument("model", help="model folder or Hugging Face model id")
+    ap.add_argument("model", nargs="?", default="arxhr007/judith-v2",
+                    help="model folder or Hugging Face model id (default: %(default)s)")
     ap.add_argument("--multilingual", default=None, help="second model for texts that are not English")
     ap.add_argument("--device", default=None)
     ap.add_argument("--backend", choices=["torch", "onnx"], default=None)
